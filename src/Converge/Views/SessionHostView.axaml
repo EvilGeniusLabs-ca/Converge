@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sessions="using:Converge.Sessions"
+             xmlns:vm="using:Converge.ViewModels"
+             x:Class="Converge.Views.SessionHostView"
+             x:DataType="sessions:Session">
+	<!-- The body of every session tab: the protocol's own view (picked by the
+	     session's type from App.axaml's DataTemplates), covered while the session
+	     is not connected by what is happening and, once it has ended, Reconnect. -->
+	<Grid Background="{DynamicResource SessionAreaBrush}">
+		<ContentControl Content="{Binding}"/>
+
+		<!-- A setting changed that only a new connection can apply (colour depth,
+		     the graphics pipeline, a server that cannot resize): ask, never
+		     reconnect unasked. Over the picture, beside it rather than inside the
+		     protocol's view, so clicks here never reach the remote. -->
+		<Border IsVisible="{Binding ReconnectToApply}" Background="{DynamicResource SessionOverlayBrush}"
+				HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0"
+				Padding="16,10" CornerRadius="6">
+			<StackPanel Orientation="Horizontal" Spacing="12">
+				<TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
+						   Text="A changed setting takes effect when this session reconnects. Reconnect now?"/>
+				<Button Content="Reconnect" Classes="accent" VerticalAlignment="Center" Command="{Binding ApplyByReconnectingCommand}"/>
+				<Button Content="Later" VerticalAlignment="Center" Command="{Binding ApplyLaterCommand}"/>
+			</StackPanel>
+		</Border>
+
+		<Border IsVisible="{Binding !IsConnected}" Background="{DynamicResource SessionOverlayBrush}">
+			<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="480">
+				<TextBlock Text="{Binding StatusText}" FontSize="18" HorizontalAlignment="Center"/>
+				<TextBlock Text="{Binding Error}" IsVisible="{Binding IsFailed}" TextWrapping="Wrap"
+						   Foreground="{DynamicResource ErrorTextBrush}" HorizontalAlignment="Center" TextAlignment="Center"/>
+				<Button Content="Reconnect" IsVisible="{Binding CanReconnect}" HorizontalAlignment="Center"
+						Command="{Binding $parent[Window].((vm:ISessionCommands)DataContext).ReconnectCommand}"
+						CommandParameter="{Binding}"/>
+			</StackPanel>
+		</Border>
+	</Grid>
+</UserControl>

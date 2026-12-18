@@ -1,0 +1,89 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="https://github.com/avaloniaui/designer"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Converge.ViewModels"
+        mc:Ignorable="d"
+        x:Class="Converge.Views.AboutWindow"
+        x:DataType="vm:AboutViewModel"
+        Title="About Converge"
+        Width="440" SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+
+	<Window.Styles>
+		<!-- The egtext banner keeps its own dark background (#002B36, matched to the
+		     image) on hover too -->
+		<Style Selector="Button.banner">
+			<Setter Property="Background" Value="#002B36"/>
+			<Setter Property="CornerRadius" Value="0"/>
+			<Setter Property="Padding" Value="14,10"/>
+			<Setter Property="HorizontalAlignment" Value="Stretch"/>
+			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+			<Setter Property="Cursor" Value="Hand"/>
+		</Style>
+		<Style Selector="Button.banner:pointerover /template/ ContentPresenter">
+			<Setter Property="Background" Value="#002B36"/>
+		</Style>
+		<Style Selector="Button.banner:pressed /template/ ContentPresenter">
+			<Setter Property="Background" Value="#002B36"/>
+		</Style>
+	</Window.Styles>
+
+	<Panel ClipToBounds="True">
+		<!-- EvilGenius mark: upper right, about 30% bleeding off the corner, behind the content -->
+		<Image Source="/Assets/evilgenius.png"
+			   Width="200" Height="200" Stretch="Uniform"
+			   HorizontalAlignment="Right" VerticalAlignment="Top"
+			   Margin="0,-60,-60,0" Opacity="0.5" IsHitTestVisible="False"/>
+
+		<DockPanel LastChildFill="True">
+			<Button DockPanel.Dock="Bottom" Classes="banner"
+					Command="{Binding VisitSiteCommand}" ToolTip.Tip="Visit evilgeniuslabs.ca">
+				<Image Source="/Assets/egtext.png" Stretch="Uniform"/>
+			</Button>
+
+			<StackPanel Margin="24" Spacing="10">
+				<TextBlock Text="Converge" FontSize="22" FontWeight="Bold"/>
+				<TextBlock Text="SSH, RDP, and VNC connections in one window" Opacity="0.8"/>
+				<TextBlock Text="{Binding VersionText}" FontSize="12" Opacity="0.6"/>
+
+				<Separator Margin="0,4"/>
+
+				<TextBlock TextWrapping="Wrap"
+						   Text="Thanks for using Converge - a free connection manager that keeps your SSH, RDP, and VNC sessions in one window. No account, no cloud, no telemetry; your connections and saved passwords stay on your machine, encrypted."/>
+
+				<TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.8"
+						   Text="Converge is donationware: free for everyone. If it saves you time, a tip helps fund development - entirely optional, always appreciated."/>
+
+				<StackPanel Orientation="Horizontal" Spacing="14" Margin="0,2">
+					<Button Content="♥  Donate" Classes="accent" Command="{Binding DonateCommand}"
+							ToolTip.Tip="Open the EvilGeniusLabs donate page"/>
+					<Button Classes="link" VerticalAlignment="Center"
+							Command="{Binding VisitSiteCommand}" ToolTip.Tip="Open evilgeniuslabs.ca">
+						<TextBlock Text="evilgeniuslabs.ca"/>
+					</Button>
+				</StackPanel>
+
+				<Separator Margin="0,4"/>
+
+				<TextBlock FontSize="11" TextWrapping="Wrap" Opacity="0.6"
+						   Text="MIT licence - Built by EvilGeniusLabs."/>
+				<!-- Credit for the track that plays while About is open (AboutMusic) -->
+				<TextBlock FontSize="11" TextWrapping="Wrap" Opacity="0.6" Margin="0,-6,0,0"
+						   Text="Music: 'Evil Genius Labs' by Richard Barnes, made with Suno"/>
+
+				<DockPanel Margin="0,8,0,0">
+					<Button DockPanel.Dock="Right" Content="Close" MinWidth="80" IsDefault="True" IsCancel="True"
+							Command="{Binding CloseCommand}"/>
+					<Button Classes="link" VerticalAlignment="Center" FontSize="12"
+							Command="{Binding ShowNoticesCommand}"
+							ToolTip.Tip="The software Converge includes, with its copyright notices and licences">
+						<TextBlock Text="Third-party notices"/>
+					</Button>
+				</DockPanel>
+			</StackPanel>
+		</DockPanel>
+	</Panel>
+</Window>

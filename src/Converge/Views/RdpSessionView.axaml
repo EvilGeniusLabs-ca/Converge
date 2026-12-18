@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sessions="using:Converge.Sessions"
+             xmlns:views="using:Converge.Views"
+             x:Class="Converge.Views.RdpSessionView"
+             x:DataType="sessions:RdpSession">
+	<!-- The remote desktop. The desktop is kept the same size as this area in
+	     physical pixels, so the picture is shown one to one; only servers that
+	     cannot resize get it stretched (DesktopFit, code-behind).
+	     The server's pointer is shown as the local pointer (code-behind). -->
+	<Panel x:Name="Surface" Background="Black" Focusable="True" ClipToBounds="True">
+		<views:RemoteScreen x:Name="Screen"
+							HorizontalAlignment="Left" VerticalAlignment="Top"
+							RenderOptions.BitmapInterpolationMode="None"/>
+
+		<!-- A server that cannot resize, stretched unevenly after the tab changed
+		     size: offer to reconnect at the size that fits. Laid over the picture,
+		     not above it, so showing it does not resize the tab again. -->
+		<Border x:Name="RefitBar" IsVisible="{Binding CanRefit}" Background="{DynamicResource SessionOverlayBrush}"
+				HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0"
+				Padding="16,10" CornerRadius="6">
+			<StackPanel Orientation="Horizontal" Spacing="12">
+				<TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
+						   Text="This desktop cannot change size, so it is stretched to fit the tab. Reconnect to fit the new size? Open windows are kept."/>
+				<Button Content="Reconnect" Classes="accent" VerticalAlignment="Center" Command="{Binding RefitCommand}"/>
+				<Button Content="Not now" VerticalAlignment="Center" Command="{Binding DeclineRefitCommand}"/>
+			</StackPanel>
+		</Border>
+	</Panel>
+</UserControl>

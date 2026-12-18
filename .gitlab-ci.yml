@@ -1,0 +1,263 @@
+# Converge release builds. Ported from Thermalith's pipeline.
+#
+# Trigger: push a tag (git tag v0.1.0 && git push origin v0.1.0). Ordinary pushes
+# create no pipeline. The jobs build all five runtimes with build.sh --package and
+# keep the downloads as CI artifacts for 90 days:
+#   win-x64 .zip, linux-x64 and linux-arm64 .tar.gz, osx-arm64 and osx-x64 .dmg
+#
+# Package names come from <Version> in Directory.Build.props, not from the tag,
+# so both build jobs first check that the tag matches it: v0.5.0 needs 0.5.0, and
+# a test tag like v0.1.8-test.1 needs 0.1.8.
+#
+# docs:manual builds the user manual PDF. release:github (press play) publishes a
+# GitHub release; see the notes on that job.
+#
+# IronRDP comes from the eg-projects/ironrdp package registry on this GitLab
+# (nuget.config). The jobs read it with the CI job token, so no token is stored
+# here: eg-projects/ironrdp must list eg-projects/converge under Settings > CI/CD >
+# Job token permissions.
+#
+# No GitLab hostname appears here; CI_API_V4_URL comes from the instance.
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_TAG'
+
+stages:
+  - build
+  - release
+
+# The tag, less its leading v and any -suffix, must equal <Version>, or the
+# packages would ship labelled with the wrong version.
+.version-check: &version-check
+  - |
+    version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)"
+    tag="${CI_COMMIT_TAG#v}"
+    tag="${tag%%-*}"
+    if [ "$version" != "$tag" ]; then
+      echo "ERROR: tag $CI_COMMIT_TAG does not match <Version>$version</Version> in Directory.Build.props."
+      echo "Raise the Version, commit, and tag that commit."
+      exit 1
+    fi
+
+# Point the IronRDP source at this instance and sign in with the job token.
+# Changes only the checked-out nuget.config in the job's working copy.
+.ironrdp-source: &ironrdp-source
+  - >
+    dotnet nuget update source ironrdp-gitlab
+    --configfile nuget.config
+    --source "${CI_API_V4_URL}/projects/28/packages/nuget/index.json"
+    --username gitlab-ci-token
+    --password "${CI_JOB_TOKEN}"
+    --store-password-in-clear-text
+
+# Windows and Linux, cross-built on the Linux runner: dotnet publish targets a
+# runtime, so one Linux machine builds all three. Runs the tests first.
+build:linux:
+  stage: build
+  image:
+    name: mcr.microsoft.com/dotnet/sdk:10.0
+    # Reuse the cached image: avoids Microsoft's anonymous pull limit
+    pull_policy: ["if-not-present", "always"]
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  before_script:
+    - *version-check
+    # The SDK image has tar and gzip but not zip; SkiaSharp (clipboard image
+    # tests) needs fontconfig
+    - apt-get update && apt-get install -y --no-install-recommends zip libfontconfig1
+    - *ironrdp-source
+  script:
+    - chmod +x build.sh packaging/*.sh
+    - ./build.sh --package --runtime win-x64 --runtime linux-x64 --runtime linux-arm64
+    # The IronRDP package the build used, attached to the GitHub release: the
+    # public copy restores it from a local folder (packaging/github/nuget.config)
+    - |
+      ironrdp="$(sed -n 's:.*Include="Devolutions.IronRdp" Version="\([^"]*\)".*:\1:p' Directory.Packages.props)"
+      cache="$(dotnet nuget locals global-packages -l | sed 's/^global-packages: //')"
+      cp "$cache/devolutions.ironrdp/$ironrdp/devolutions.ironrdp.$ironrdp.nupkg" artifacts/packages/
+  artifacts:
+    name: "converge-$CI_COMMIT_TAG-win-linux"
+    paths:
+      - artifacts/packages/*.zip
+      - artifacts/packages/*.tar.gz
+      - artifacts/packages/*.nupkg
+    expire_in: 90 days
+
+# macOS on the M4 Mac mini runner (tag macos): codesign and hdiutil exist only on
+# a Mac, so the .app and .dmg can only be made here. Ad-hoc signed for now.
+# Tests already ran in build:linux.
+build:macos:
+  stage: build
+  tags:
+    - macos
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  before_script:
+    - *version-check
+    - *ironrdp-source
+  script:
+    - chmod +x build.sh packaging/*.sh
+    - ./build.sh --package --skip-tests --runtime osx-arm64 --runtime osx-x64
+  artifacts:
+    name: "converge-$CI_COMMIT_TAG-macos"
+    paths:
+      - artifacts/packages/*.dmg
+    expire_in: 90 days
+
+# The user manual PDF, in the pandoc/latex image (Alpine, pandoc + TeX Live).
+# The fonts are in the repo; they are registered with fontconfig so fontspec finds
+# them by name. The image's TeX Live lags CTAN, so tlmgr updates itself before it
+# will install the packages header.tex uses that the base install lacks.
+docs:manual:
+  stage: build
+  image:
+    name: pandoc/latex:latest
+    # The image's entrypoint is pandoc; clear it so the job runs a shell
+    entrypoint: [""]
+    pull_policy: ["if-not-present", "always"]
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  before_script:
+    - apk add --no-cache bash fontconfig
+    - mkdir -p /usr/share/fonts/converge && cp Documentation/Manual/fonts/*.ttf /usr/share/fonts/converge/ && fc-cache -f
+    - tlmgr update --self
+    - tlmgr install fancyhdr newunicodechar lastpage caption float
+  script:
+    - bash Documentation/Manual/build-pdf.sh
+  artifacts:
+    name: "converge-manual-$CI_COMMIT_TAG"
+    paths:
+      - Documentation/Manual/pdf/Converge-User-Manual.pdf
+    expire_in: 90 days
+
+# Publish a GitHub release. MANUAL: every tag builds, and pressing play here is
+# the release gate. Test tags have no notes file, so this job refuses them.
+#
+# Release notes: Documentation/releases/<tag>.md (see README.md there). Its
+# frontmatter gives the title and prerelease: true|false; the rest is the body.
+#
+# The public repository gets SNAPSHOTS, not this repository's history: each
+# release is one commit on GitHub main, made from the tagged commit's files less
+# PRIVATE_PATHS (the working documents, CLAUDE.md and .vscode/, 2026-12-18), with the previous release as its parent. Documentation/Internal/
+# is in every commit of the GitLab history, so mirroring the history (as
+# Thermalith does) would publish it. Nothing is force-pushed: the snapshot's parent
+# is whatever GitHub main is, so a change made on GitHub stays in its history and
+# the release replaces its files. A tag that already points elsewhere is refused.
+# Running the job again for the same release reuses the snapshot.
+#
+# Assets: the five packages, the IronRDP .nupkg (the public copy builds from it,
+# see packaging/github/nuget.config, which replaces nuget.config in the snapshot)
+# and the manual PDF. GitHub adds the source archives
+# from the tag, which point at the snapshot, so they leave out PRIVATE_PATHS too.
+#
+# Needs GITHUB_PAT: a fine-grained token with Contents: write on GH_REPO, as a
+# masked CI variable. If it is Protected, protect the v* tags as well, or the job
+# will not receive it.
+release:github:
+  stage: release
+  image: alpine:latest
+  rules:
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+  needs:
+    - job: build:linux
+      artifacts: true
+    - job: build:macos
+      artifacts: true
+    - job: docs:manual
+      artifacts: true
+  variables:
+    GH_REPO: "EvilGeniusLabs-ca/Converge"
+    PRIVATE_PATHS: "Documentation/Internal CLAUDE.md .vscode"
+    GIT_DEPTH: 0   # the whole history, to find the contributors since the last release
+  before_script:
+    - apk add --no-cache github-cli git
+  script:
+    - |
+      set -eu
+      export GH_TOKEN="${GITHUB_PAT:-}"
+      if [ -z "$GH_TOKEN" ]; then
+        echo "ERROR: GITHUB_PAT is empty. Set it in Settings > CI/CD > Variables (masked). If it is"
+        echo "Protected, protect the v* tags too. It needs Contents: write on $GH_REPO."
+        exit 1
+      fi
+
+      # Validate everything before touching GitHub: nothing above the line that
+      # says so may reach the network (Thermalith, 2026-08-08: a push before a
+      # failed check published an interim tag).
+      NOTES="Documentation/releases/${CI_COMMIT_TAG}.md"
+      if [ ! -f "$NOTES" ]; then
+        echo "ERROR: no release notes at $NOTES. Nothing was pushed to GitHub."
+        echo "Test tags have no notes file on purpose. To publish this tag, add the file"
+        echo "(copy Documentation/releases/TEMPLATE.md), commit, tag again, and run this job."
+        exit 1
+      fi
+      TITLE=$(awk -F':[[:space:]]*' '/^title:/{print $2; exit}' "$NOTES")
+      PRERELEASE=$(awk -F':[[:space:]]*' '/^prerelease:/{print tolower($2); exit}' "$NOTES")
+      awk 'BEGIN{n=0} /^---[[:space:]]*$/{n++; next} n>=2{print}' "$NOTES" > /tmp/body.md
+      [ -n "$TITLE" ] || TITLE="$CI_COMMIT_TAG"
+      grep -q '[^[:space:]]' /tmp/body.md || { echo "ERROR: $NOTES has no body after the frontmatter. Nothing pushed."; exit 1; }
+      PREFLAG=""
+      [ "$PRERELEASE" = "true" ] && PREFLAG="--prerelease"
+      ASSETS=$(find artifacts/packages -type f \( -name '*.zip' -o -name '*.tar.gz' -o -name '*.dmg' -o -name '*.nupkg' \) 2>/dev/null; ls Documentation/Manual/pdf/*.pdf 2>/dev/null || true)
+      COUNT=$(echo "$ASSETS" | grep -c . || true)
+      [ "$COUNT" -eq 7 ] || { echo "ERROR: expected 7 assets (5 packages, the IronRDP package and the manual), found $COUNT:"; echo "$ASSETS"; echo "Nothing pushed."; exit 1; }
+
+      # The snapshot tree: the tagged commit's files less PRIVATE_PATHS
+      export GIT_INDEX_FILE=/tmp/snapshot-index
+      git read-tree HEAD
+      for p in $PRIVATE_PATHS; do git rm -r -q --cached --ignore-unmatch "$p"; done
+      # The public nuget.config reads IronRDP from a local folder, not the private registry
+      git update-index --cacheinfo "100644,$(git hash-object -w packaging/github/nuget.config),nuget.config"
+      TREE=$(git write-tree)
+      unset GIT_INDEX_FILE
+      if git show "$TREE:nuget.config" | grep -qi gitlab; then echo "ERROR: the snapshot's nuget.config still names GitLab. Nothing pushed."; exit 1; fi
+      for p in $PRIVATE_PATHS; do
+        if git ls-tree -r --name-only "$TREE" | grep -qE "^$p(/|$)"; then echo "ERROR: $p is still in the snapshot. Nothing pushed."; exit 1; fi
+      done
+
+      # ---- From here on the job talks to GitHub. The token-bearing URL is never echoed.
+      GH_URL="https://x-access-token:${GITHUB_PAT}@github.com/${GH_REPO}.git"
+      PARENT=""
+      if git fetch -q "$GH_URL" "+refs/heads/main:refs/remotes/github/main" 2>/dev/null; then
+        PARENT=$(git rev-parse refs/remotes/github/main)
+      else
+        echo "GitHub main does not exist yet: this is the first release."
+      fi
+
+      if [ -n "$PARENT" ] && [ "$(git rev-parse "$PARENT^{tree}")" = "$TREE" ]; then
+        SNAPSHOT="$PARENT"   # running the job again for the same release
+      else
+        export GIT_AUTHOR_NAME="$GITLAB_USER_NAME" GIT_AUTHOR_EMAIL="$GITLAB_USER_EMAIL"
+        export GIT_COMMITTER_NAME="$GITLAB_USER_NAME" GIT_COMMITTER_EMAIL="$GITLAB_USER_EMAIL"
+        export GIT_AUTHOR_DATE="$CI_COMMIT_TIMESTAMP" GIT_COMMITTER_DATE="$CI_COMMIT_TIMESTAMP"
+        # Credit: everyone who committed, or is named in a Co-authored-by line,
+        # since the GitLab commit the previous snapshot was made from (its
+        # Source line), less the person publishing, bots, and
+        # Claude (Richard's rule: no Claude co-author credit). Contributors' own
+        # commits never reach GitHub, so this is how GitHub shows them.
+        PREV_SRC=""
+        if [ -n "$PARENT" ]; then PREV_SRC=$(git log -1 --format=%B "$PARENT" | sed -n 's/^Source: //p'); fi
+        RANGE="HEAD"
+        if [ -n "$PREV_SRC" ] && git cat-file -e "$PREV_SRC" 2>/dev/null; then RANGE="$PREV_SRC..HEAD"; fi
+        { git log --format='%an <%ae>' $RANGE
+          git log --format='%(trailers:key=Co-authored-by,valueonly)' $RANGE
+        } | sed '/^[[:space:]]*$/d' | grep -v '\[bot\]' | grep -vi 'noreply@anthropic.com' | grep -vF "$GITLAB_USER_NAME <" | sort -u > /tmp/credits || true
+        { echo "$TITLE"; echo; echo "Source: $CI_COMMIT_SHA"
+          if [ -s /tmp/credits ]; then echo; sed 's/^/Co-authored-by: /' /tmp/credits; fi
+        } > /tmp/message
+        SNAPSHOT=$(git commit-tree "$TREE" ${PARENT:+-p "$PARENT"} -F /tmp/message)
+      fi
+
+      echo "Pushing snapshot $SNAPSHOT as main and $CI_COMMIT_TAG to $GH_REPO"
+      # Atomic: if main is refused, the tag is not pushed either
+      git push -q --atomic "$GH_URL" "$SNAPSHOT:refs/heads/main" "$SNAPSHOT:refs/tags/$CI_COMMIT_TAG"
+
+      echo "Publishing $CI_COMMIT_TAG (prerelease=${PRERELEASE:-false}) with:"; echo "$ASSETS"
+      if gh release view "$CI_COMMIT_TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+        gh release edit "$CI_COMMIT_TAG" --repo "$GH_REPO" --title "$TITLE" --notes-file /tmp/body.md $PREFLAG
+        gh release upload "$CI_COMMIT_TAG" --repo "$GH_REPO" --clobber $ASSETS
+      else
+        gh release create "$CI_COMMIT_TAG" --repo "$GH_REPO" --title "$TITLE" --notes-file /tmp/body.md --verify-tag $PREFLAG $ASSETS
+      fi

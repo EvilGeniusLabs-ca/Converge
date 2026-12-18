@@ -1,0 +1,27 @@
+<Project>
+
+  <!-- SkiaSharp and HarfBuzzSharp ship their native debug symbols as runtime
+       assets, so a published Avalonia application picks up around 100 MB of
+       .pdb next to the executable. DebugType does not reach them because they
+       arrive as native assets. Delete them after publish instead. -->
+  <Target Name="RemoveNativeSymbolsFromPublish" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <NativeSymbolsToRemove Include="$(PublishDir)**/*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(NativeSymbolsToRemove)" ContinueOnError="true" />
+  </Target>
+
+  <!-- IronRDP's package targets add its native libraries for the build machine's
+       operating system as content files whenever a project builds without a
+       runtime, as Converge.Sessions does. They then flow into every publish: a
+       win-x64 package built on Linux carried both Linux libraries. NuGet's own
+       runtime assets already supply the right library (runtimes/<rid>/native for
+       a build without a runtime, inside the single file for a publish), so drop
+       the content copies. -->
+  <Target Name="DropIronRdpContentLibraries" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <Content Remove="@(Content)" Condition="'%(Content.DefiningProjectName)' == 'Devolutions.IronRdp'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

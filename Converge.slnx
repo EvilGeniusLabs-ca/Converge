@@ -1,0 +1,39 @@
+<Solution>
+  <Folder Name="/build/">
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="build.ps1" />
+    <File Path="build.sh" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="CLAUDE.md" />
+    <File Path="readme.md" />
+    <File Path="where-we-left-off.md" />
+    <File Path="workplan.md" />
+    <File Path="Documentation/Manual/build-pdf.sh" />
+    <File Path="Documentation/Manual/build-web.py" />
+    <File Path="Documentation/Decisions.md" />
+    <File Path="Documentation/design.md" />
+    <File Path="Documentation/glossary.md" />
+    <File Path="Documentation/parking-lot.md" />
+    <File Path="Documentation/sessions.md" />
+    <File Path="Documentation/workplan-completed.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Converge.Data/Converge.Data.csproj" />
+    <Project Path="src/Converge.Sessions/Converge.Sessions.csproj" />
+    <Project Path="src/Converge.Vnc/Converge.Vnc.csproj" />
+    <Project Path="src/Converge/Converge.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Converge.Tests/Converge.Tests.csproj" />
+  </Folder>
+  <Folder Name="/.vscode/">
+    <File Path=".vscode/launch.json" />
+    <File Path=".vscode/tasks.json" />
+  </Folder>
+</Solution>

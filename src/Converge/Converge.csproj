@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<RuntimeIdentifiers>$(ConvergeRuntimeIdentifiers)</RuntimeIdentifiers>
+		<BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+		<!-- Source-generated COM for the Windows clipboard's virtual files (Views/WindowsVirtualFiles.cs) -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<ApplicationIcon>icon.ico</ApplicationIcon>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- The Tabler name-to-character map is for finding icons while writing code; it does not ship -->
+		<AvaloniaResource Include="Assets\**" Exclude="Assets\Fonts\Tabler\*.json;Assets\Music\**" />
+	</ItemGroup>
+
+	<!-- The EGL track About plays, built into the executable (Services/AboutMusic.cs
+	     reads it by this name). An embedded resource rather than an Avalonia one: the
+	     player is not an Avalonia type. -->
+	<ItemGroup>
+		<EmbeddedResource Include="Assets\Music\evil_genius_labs.ogg" LogicalName="Music/evil_genius_labs.ogg" />
+	</ItemGroup>
+
+	<!-- Third-party notices, built into the executable so they go with every copy
+	     (Services/ThirdPartyNotices.cs reads them by these names) -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="Notices/THIRD-PARTY-NOTICES.md" />
+		<EmbeddedResource Include="..\..\third-party-notices\*.txt" LogicalName="Notices/%(Filename)%(Extension)" />
+		<EmbeddedResource Include="..\Converge.Vnc\LICENSE-MarcusW.VncClient.txt" LogicalName="Notices/LICENSE-MarcusW.VncClient.txt" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Remove="Assets\icon.ico" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" />
+		<PackageReference Include="Avalonia.Desktop" />
+		<PackageReference Include="Avalonia.Themes.Fluent" />
+		<PackageReference Include="Avalonia.Fonts.Inter" />
+		<PackageReference Include="CommunityToolkit.Mvvm" />
+		<PackageReference Include="JAJ.Packages.MiniAudioEx" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" />
+		<PackageReference Include="Serilog" />
+		<PackageReference Include="Serilog.Extensions.Logging" />
+		<PackageReference Include="Serilog.Sinks.File" />
+		<PackageReference Include="SSH.NET" />
+		<PackageReference Include="SvcSystems.UI.Terminal" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\Converge.Data\Converge.Data.csproj" />
+	  <ProjectReference Include="..\Converge.Sessions\Converge.Sessions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <AvaloniaResource Update="Assets\icon.ico">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	  <None Update="icon.ico">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	</ItemGroup>
+
+
+</Project>

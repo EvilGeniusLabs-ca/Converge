@@ -1,0 +1,66 @@
+% Converge User Manual - PDF-only LaTeX setup, used by build-pdf.sh (xelatex).
+% Header and footer on every page, the revision number, and a glyph fallback.
+% Image paths are relative to markdown/ (build-pdf.sh runs pandoc there).
+
+% The manual's revision: a whole number, raised by one each time a changed manual
+% is published. Add a row to the revision table in cover.tex at the same time.
+\newcommand{\manualrevision}{1}
+
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{fontspec}
+\usepackage{newunicodechar}
+\usepackage{lastpage}
+\usepackage{array}
+
+% --- Glyph fallback -------------------------------------------------------
+% The source is plain ASCII; DejaVu Sans is set up for any character Lato lacks.
+\newfontfamily\fallbackfont{DejaVu Sans}
+
+% --- Header and footer on every page --------------------------------------
+% Header: EvilGenius head (left), "Converge User Manual" (centre), the
+% EvilGeniusLabs.ca wordmark (right). Footer: revision (left), page n of N (right).
+\newcommand{\eglpage}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0.4pt}%
+  \fancyhead[L]{\raisebox{-0.25\height}{\includegraphics[height=9mm]{assets/brand/evilgenius.png}}}%
+  \fancyhead[C]{\small\bfseries Converge User Manual}%
+  \fancyhead[R]{\includegraphics[height=3.6mm]{assets/brand/evilgeniuslabsca.png}}%
+  \fancyfoot[L]{\small Revision \manualrevision}%
+  \fancyfoot[R]{\small Page \thepage\ of \pageref*{LastPage}}%
+}
+\pagestyle{fancy}
+\eglpage
+\fancypagestyle{plain}{\eglpage}   % chapter-opening pages get the header and footer too
+\setlength{\headheight}{13mm}
+\setlength{\footskip}{12mm}
+
+% Captions: smaller, with no "Figure n" label
+\usepackage{caption}
+\captionsetup{font=small,labelformat=empty}
+
+% Pictures stay where they are in the text, next to the steps they belong to
+\usepackage{float}
+\floatplacement{figure}{H}
+
+% A tighter table of contents: less space above each chapter's entry (report.cls's
+% \l@chapter with 0.4em in place of 1em), so it fits on two pages
+\makeatletter
+\renewcommand*\l@chapter[2]{%
+  \ifnum \c@tocdepth >\m@ne
+    \addpenalty{-\@highpenalty}%
+    \vskip 0.4em \@plus\p@
+    \setlength\@tempdima{1.5em}%
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries
+      \advance\leftskip\@tempdima
+      \hskip -\leftskip
+      #1\nobreak\hfil
+      \nobreak\hb@xt@\@pnumwidth{\hss #2\kern-\p@\kern\p@}\par
+      \penalty\@highpenalty
+    \endgroup
+  \fi}
+\makeatother

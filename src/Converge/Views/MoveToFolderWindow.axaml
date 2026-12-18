@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Converge.ViewModels"
+        x:Class="Converge.Views.MoveToFolderWindow"
+        x:DataType="vm:MoveToFolderViewModel"
+        Width="460" Height="480" MinWidth="320" MinHeight="300"
+        Title="Move to Folder"
+        WindowStartupLocation="CenterOwner">
+
+	<!-- Reads top to bottom: what is moving, narrow the list, pick, then Move -->
+	<DockPanel Margin="20">
+		<TextBlock DockPanel.Dock="Top" Text="{Binding Prompt}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+		<TextBox DockPanel.Dock="Top" x:Name="FilterBox" Text="{Binding Filter, Mode=TwoWay}"
+		         Watermark="Type to filter the folders" Margin="0,0,0,8"/>
+
+		<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+			<Button Content="Move" Command="{Binding MoveCommand}" IsDefault="True"
+			        ToolTip.Tip="Choose a folder from the list first." ToolTip.ShowOnDisabled="True"/>
+			<Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True"/>
+		</StackPanel>
+
+		<Grid>
+			<ListBox x:Name="Folders" ItemsSource="{Binding Shown}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+			         DoubleTapped="Folders_DoubleTapped">
+				<ListBox.ItemTemplate>
+					<DataTemplate x:DataType="vm:FolderChoice">
+						<TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+			<TextBlock Text="No folder matches. Change or clear the filter." IsVisible="{Binding NothingMatches}"
+			           HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.8"/>
+		</Grid>
+	</DockPanel>
+</Window>

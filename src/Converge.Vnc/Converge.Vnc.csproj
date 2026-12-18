@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The VNC (RFB) protocol client. Copied from MarcusW.VncClient (MIT,
+       Copyright (c) 2020 Marcus Wichelmann; LICENSE-MarcusW.VncClient.txt),
+       commit 9d9fbf7 of 2021-01-25, and kept in its own project and namespaces so
+       the borrowed code stays apart from Converge's and can be compared with the
+       original (Decisions.md: VNC engine). Its Avalonia 0.10 parts were left out;
+       the session and its view are in Converge.Sessions and Converge. Tight's JPEG
+       decoding uses SkiaSharp instead of the native TurboJPEG library. -->
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>MarcusW.VncClient</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <!-- JPEG for the Tight encoding, in place of the TurboJPEG library the original
+         needed installed on the system. Same version Avalonia ships. -->
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="LICENSE-MarcusW.VncClient.txt" />
+  </ItemGroup>
+
+</Project>

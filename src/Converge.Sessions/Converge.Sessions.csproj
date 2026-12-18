@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Open sessions: the contract every protocol implements, the session manager,
+       and the protocols themselves. No Avalonia here - the app picks a view for
+       each kind of session - so everything in this project is tested without
+       windows. -->
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="SSH.NET" />
+    <PackageReference Include="Devolutions.IronRdp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Converge.Data\Converge.Data.csproj" />
+    <ProjectReference Include="..\Converge.Vnc\Converge.Vnc.csproj" />
+  </ItemGroup>
+
+</Project>

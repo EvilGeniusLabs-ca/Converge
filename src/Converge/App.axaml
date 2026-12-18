@@ -1,0 +1,168 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Converge.App"
+             xmlns:local="using:Converge"
+             xmlns:converters="clr-namespace:Converge.Converters;assembly=Converge"
+             xmlns:sessions="using:Converge.Sessions"
+             xmlns:views="using:Converge.Views"
+             xmlns:terminal="using:SvcSystems.UI.Terminal"
+             RequestedThemeVariant="Default">
+
+	<Application.Resources>
+		<ResourceDictionary>
+			<!-- Theme-aware brushes for the main window chrome. Never hard-code colours
+			     in views; add a key here with a Light and a Dark value instead. -->
+			<ResourceDictionary.ThemeDictionaries>
+				<ResourceDictionary x:Key="Light">
+					<SolidColorBrush x:Key="PaneBackgroundBrush" Color="#EEEEEE"/>
+					<SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#EEEEEE"/>
+					<!-- A 1 px line: quiet, the pointer finds the wider splitter around it -->
+					<SolidColorBrush x:Key="SplitterBrush" Color="#C2C2C2"/>
+					<!-- Contrast (interface rules, WCAG): Fluent's light greys are too faint
+					     for text people need to read. Unselected tab names 4.5:1 or more on
+					     their tab, placeholders 4.5:1 on a text box, disabled button text
+					     about 3:1 so the first-run toolbar still says what it offers. -->
+					<SolidColorBrush x:Key="TabItemHeaderForegroundUnselected" Color="#4F4F4F"/>
+					<SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6B6B6B"/>
+					<SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#6B6B6B"/>
+					<SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#6B6B6B"/>
+					<SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#6E6E6E"/>
+					<!-- Fluent's critical colours, so errors read on either background -->
+					<SolidColorBrush x:Key="ErrorTextBrush" Color="#C42B1C"/>
+					<SolidColorBrush x:Key="LinkBrush" Color="#2D7DF6"/>
+					<SolidColorBrush x:Key="LinkHoverBrush" Color="#1A56B8"/>
+					<!-- Session state dot on each tab -->
+					<SolidColorBrush x:Key="SessionConnectedBrush" Color="#107C10"/>
+					<SolidColorBrush x:Key="SessionBusyBrush" Color="#C19C00"/>
+					<SolidColorBrush x:Key="SessionFailedBrush" Color="#C42B1C"/>
+					<SolidColorBrush x:Key="SessionIdleBrush" Color="#8A8A8A"/>
+					<!-- Covers a session that is not connected -->
+					<SolidColorBrush x:Key="SessionOverlayBrush" Color="#E6F3F3F3"/>
+					<!-- Session tabs: Fluent's own tab keys, so its template picks them up.
+					     The selected tab matches the session area so the two join. -->
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundUnselected" Color="#E4E4E4"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundUnselectedPointerOver" Color="#EEEEEE"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundUnselectedPressed" Color="#DADADA"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundSelected" Color="#FFFFFF"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundSelectedPointerOver" Color="#FFFFFF"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundSelectedPressed" Color="#FFFFFF"/>
+					<SolidColorBrush x:Key="SessionAreaBrush" Color="#FFFFFF"/>
+					<SolidColorBrush x:Key="TabCloseHoverBrush" Color="#D0D0D0"/>
+				</ResourceDictionary>
+				<ResourceDictionary x:Key="Dark">
+					<SolidColorBrush x:Key="PaneBackgroundBrush" Color="#1C1C1C"/>
+					<SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#1C1C1C"/>
+					<SolidColorBrush x:Key="SplitterBrush" Color="#444444"/>
+					<!-- Placeholders 4.5:1 or more on a text box (Fluent's are about 2.4:1) -->
+					<SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8C8C8C"/>
+					<SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8C8C8C"/>
+					<SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#8C8C8C"/>
+					<SolidColorBrush x:Key="ErrorTextBrush" Color="#FF99A4"/>
+					<SolidColorBrush x:Key="LinkBrush" Color="#6CB4FF"/>
+					<SolidColorBrush x:Key="LinkHoverBrush" Color="#9FCDFF"/>
+					<SolidColorBrush x:Key="SessionConnectedBrush" Color="#6CCB5F"/>
+					<SolidColorBrush x:Key="SessionBusyBrush" Color="#FCE100"/>
+					<SolidColorBrush x:Key="SessionFailedBrush" Color="#FF99A4"/>
+					<SolidColorBrush x:Key="SessionIdleBrush" Color="#8A8A8A"/>
+					<SolidColorBrush x:Key="SessionOverlayBrush" Color="#E61C1C1C"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundUnselected" Color="#1E1E1E"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundUnselectedPointerOver" Color="#2A2A2A"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundUnselectedPressed" Color="#252525"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundSelected" Color="#101010"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundSelectedPointerOver" Color="#101010"/>
+					<SolidColorBrush x:Key="TabItemHeaderBackgroundSelectedPressed" Color="#101010"/>
+					<SolidColorBrush x:Key="SessionAreaBrush" Color="#101010"/>
+					<SolidColorBrush x:Key="TabCloseHoverBrush" Color="#3A3A3A"/>
+				</ResourceDictionary>
+			</ResourceDictionary.ThemeDictionaries>
+			<!-- Fluent draws placeholders at half opacity, which no colour can bring to
+			     4.5:1; full opacity, with the placeholder colours set per theme above -->
+			<x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+			<converters:ProtocolIconConverter x:Key="ProtocolIconConverter"/>
+			<converters:SessionStateIconConverter x:Key="SessionStateIconConverter"/>
+			<!-- Tabler Icons, outline (Assets/Fonts/Tabler); the characters are in ProtocolIconConverter -->
+			<FontFamily x:Key="TablerIcons">avares://Converge/Assets/Fonts/Tabler#tabler-icons</FontFamily>
+			<converters:NullToIndentConverter x:Key="NullToIndentConverter"/>
+		</ResourceDictionary>
+	</Application.Resources>
+
+	<!-- The view for each kind of session. The tab's session host shows the one
+	     that matches, so adding a protocol means adding a template here. -->
+	<Application.DataTemplates>
+		<DataTemplate DataType="sessions:SshSession">
+			<views:SshSessionView/>
+		</DataTemplate>
+		<DataTemplate DataType="sessions:RdpSession">
+			<views:RdpSessionView/>
+		</DataTemplate>
+		<DataTemplate DataType="sessions:VncSession">
+			<views:VncSessionView/>
+		</DataTemplate>
+		<DataTemplate DataType="sessions:PlaceholderSession">
+			<views:PlaceholderSessionView/>
+		</DataTemplate>
+	</Application.DataTemplates>
+
+	<Application.Styles>
+		<FluentTheme />
+		<!-- The terminal's 256-colour palette -->
+		<terminal:TerminalTheme />
+		<!-- Session tabs and popped-out session windows: the flat small buttons and
+		     the state icon (a shape per state, coloured as reinforcement). Foreground
+		     comes only from styles: one set on the TextBlock itself would win over
+		     every one of these. -->
+		<!-- The close button: flat, with a rounded highlight on hover -->
+		<!-- The splitter's whole width shows under the pointer, so it is easy to find -->
+		<Style Selector="GridSplitter:pointerover">
+			<Setter Property="Background" Value="{DynamicResource SplitterBrush}"/>
+		</Style>
+		<Style Selector="Button.tabClose">
+			<Setter Property="Width" Value="20"/>
+			<Setter Property="Height" Value="20"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="CornerRadius" Value="4"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="HorizontalContentAlignment" Value="Center"/>
+			<Setter Property="VerticalContentAlignment" Value="Center"/>
+		</Style>
+		<Style Selector="Button.tabClose /template/ ContentPresenter">
+			<Setter Property="Background" Value="Transparent"/>
+		</Style>
+		<Style Selector="Button.tabClose:pointerover /template/ ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource TabCloseHoverBrush}"/>
+		</Style>
+		<Style Selector="TextBlock.state">
+			<Setter Property="FontFamily" Value="{StaticResource TablerIcons}"/>
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="Foreground" Value="{DynamicResource SessionIdleBrush}"/>
+		</Style>
+		<Style Selector="TextBlock.state.connected">
+			<Setter Property="Foreground" Value="{DynamicResource SessionConnectedBrush}"/>
+		</Style>
+		<Style Selector="TextBlock.state.busy">
+			<Setter Property="Foreground" Value="{DynamicResource SessionBusyBrush}"/>
+		</Style>
+		<Style Selector="TextBlock.state.failed">
+			<Setter Property="Foreground" Value="{DynamicResource SessionFailedBrush}"/>
+		</Style>
+		<!-- Links are buttons drawn as underlined text, so they act on release like
+		     any button and are reachable from the keyboard -->
+		<Style Selector="Button.link">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="Foreground" Value="{DynamicResource LinkBrush}"/>
+			<Setter Property="Cursor" Value="Hand"/>
+		</Style>
+		<Style Selector="Button.link /template/ ContentPresenter">
+			<Setter Property="Background" Value="Transparent"/>
+		</Style>
+		<Style Selector="Button.link:pointerover /template/ ContentPresenter">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Foreground" Value="{DynamicResource LinkHoverBrush}"/>
+		</Style>
+		<Style Selector="Button.link TextBlock">
+			<Setter Property="TextDecorations" Value="Underline"/>
+		</Style>
+	</Application.Styles>
+</Application>

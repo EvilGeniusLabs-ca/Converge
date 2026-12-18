@@ -1,0 +1,25 @@
+{
+  "book_slug": "converge-help",
+  "chapters": [
+    { "slug": "getting-started", "title": "Getting started" },
+    { "slug": "connections", "title": "Connections" },
+    { "slug": "sessions", "title": "Sessions" },
+    { "slug": "your-data-and-settings", "title": "Your data and settings" },
+    { "slug": "reference", "title": "Reference" }
+  ],
+  "articles": [
+    { "file": "00-introduction.md", "chapter_slug": "getting-started", "position": 0, "slug": "introduction" },
+    { "file": "01-install-and-start.md", "chapter_slug": "getting-started", "position": 1, "slug": "install-and-start" },
+    { "file": "02-add-connections.md", "chapter_slug": "connections", "position": 0, "slug": "add-and-change-connections" },
+    { "file": "03-connect.md", "chapter_slug": "connections", "position": 1, "slug": "connect-to-a-computer" },
+    { "file": "08-folders-and-the-list.md", "chapter_slug": "connections", "position": 2, "slug": "keep-your-list-in-order" },
+    { "file": "04-work-in-a-session.md", "chapter_slug": "sessions", "position": 0, "slug": "work-in-a-session" },
+    { "file": "05-tabs-and-windows.md", "chapter_slug": "sessions", "position": 1, "slug": "arrange-tabs-and-windows" },
+    { "file": "06-copy-and-paste.md", "chapter_slug": "sessions", "position": 2, "slug": "copy-and-paste" },
+    { "file": "07-display-and-quality.md", "chapter_slug": "sessions", "position": 3, "slug": "change-how-a-session-looks" },
+    { "file": "09-back-up-and-import.md", "chapter_slug": "your-data-and-settings", "position": 0, "slug": "back-up-and-import" },
+    { "file": "10-settings.md", "chapter_slug": "your-data-and-settings", "position": 1, "slug": "settings" },
+    { "file": "11-when-something-goes-wrong.md", "chapter_slug": "your-data-and-settings", "position": 2, "slug": "when-something-goes-wrong" },
+    { "file": "12-reference.md", "chapter_slug": "reference", "position": 0, "slug": "reference" }
+  ]
+}

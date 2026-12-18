@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sessions="using:Converge.Sessions"
+             xmlns:views="using:Converge.Views"
+             x:Class="Converge.Views.VncSessionView"
+             x:DataType="sessions:VncSession">
+	<!-- The remote desktop. Servers that can resize their desktop are kept the
+	     same size as this area in physical pixels and shown one to one; others
+	     keep their own size and are stretched to fit (code-behind). The pointer is the server's own image once it sends one; until
+	     then the normal local arrow (code-behind). -->
+	<Panel x:Name="Surface" Background="Black" Focusable="True" ClipToBounds="True">
+		<views:RemoteScreen x:Name="Screen"
+							HorizontalAlignment="Left" VerticalAlignment="Top"
+							RenderOptions.BitmapInterpolationMode="None"/>
+
+		<!-- Connected without encryption: said once per connect, over the picture
+		     so showing it does not resize the desktop (Decisions.md: VNC encryption) -->
+		<Border x:Name="Notice" IsVisible="{Binding ShowNotEncryptedNotice}" Background="{DynamicResource SessionOverlayBrush}"
+				HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0"
+				Padding="16,10" CornerRadius="6" Cursor="Arrow">
+			<StackPanel Orientation="Horizontal" Spacing="12">
+				<TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
+						   Text="{Binding NotEncryptedText}"/>
+				<Button Content="OK" VerticalAlignment="Center" Command="{Binding DismissNotEncryptedNoticeCommand}"/>
+			</StackPanel>
+		</Border>
+	</Panel>
+</UserControl>

@@ -1,0 +1,128 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Converge.ViewModels"
+        x:Class="Converge.Views.ConnectionEditorWindow"
+        x:DataType="vm:ConnectionEditorViewModel"
+        MinWidth="500" MinHeight="650"
+		SizeToContent="WidthAndHeight"
+        Title="Edit Connection"
+        WindowStartupLocation="CenterOwner">
+
+	<StackPanel Margin="20" Spacing="6">
+
+		<!-- Protocol first: it reshapes the rest of the form (port, sign-in,
+		     display settings), so it is the first decision and sits where reading
+		     starts (interface rules) -->
+		<TextBlock Text="Protocol"/>
+		<ComboBox SelectedItem="{Binding Protocol, Mode=TwoWay}" ItemsSource="{Binding ProtocolOptions}">
+			<ComboBox.ItemTemplate>
+				<DataTemplate x:DataType="x:String">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<TextBlock FontFamily="{StaticResource TablerIcons}" FontSize="16" VerticalAlignment="Center"
+								   Text="{Binding Converter={StaticResource ProtocolIconConverter}}"/>
+						<TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+					</StackPanel>
+				</DataTemplate>
+			</ComboBox.ItemTemplate>
+		</ComboBox>
+
+		<TextBlock Text="Connection Name"/>
+		<TextBox Text="{Binding Name, Mode=TwoWay}" />
+
+		<TextBlock Text="Host or IP"/>
+		<TextBox Text="{Binding Host, Mode=TwoWay}" />
+
+		<TextBlock Text="Port"/>
+		<TextBox Text="{Binding Port, Mode=TwoWay}" />
+
+		<TextBlock Text="Username"/>
+		<TextBox Text="{Binding Username, Mode=TwoWay}" />
+
+		<StackPanel IsVisible="{Binding ShowAuthTypeSelector}">
+			<TextBlock Text="Authentication Type (SSH only)"/>
+			<ComboBox SelectedItem="{Binding AuthType, Mode=TwoWay}" ItemsSource="{Binding AuthOptions}" />
+		</StackPanel>
+			
+		<StackPanel Orientation="Vertical" IsVisible="{Binding IsPasswordAuth}">
+			<TextBlock Text="Password"/>
+			<TextBox Text="{Binding Password, Mode=TwoWay}" PasswordChar="•" Classes="revealPasswordButton"/>
+		</StackPanel>
+
+		<StackPanel Orientation="Vertical" IsVisible="{Binding IsKeyAuth}">
+			<TextBlock Text="Private Key File"/>
+			<StackPanel Orientation="Horizontal" Spacing="6">
+				<TextBox Text="{Binding KeyFilePath, Mode=TwoWay}" Width="320"/>
+				<Button Content="Browse..." Command="{Binding BrowseKeyFileCommand}"/>
+			</StackPanel>
+			<TextBlock Text="Passphrase (if any)"/>
+			<TextBox Text="{Binding KeyPassphrase, Mode=TwoWay}" PasswordChar="•" Classes="revealPasswordButton"/>
+		</StackPanel>
+
+		<CheckBox Content="Share the clipboard with the remote desktop" IsVisible="{Binding ShowClipboardOption}"
+				  IsChecked="{Binding SyncClipboard, Mode=TwoWay}"
+				  ToolTip.Tip="Copy on one side, paste on the other. Turn off for machines you do not trust with your clipboard."/>
+
+		<!-- Display and quality (appearance.md): the settings that mean something for
+		     this protocol, each "Default (...)" unless the connection sets its own.
+		     A change applies to an open session at once, or it asks to reconnect. -->
+		<TextBlock Text="Display and quality" FontWeight="SemiBold" Margin="0,12,0,0"/>
+
+		<StackPanel Spacing="6" IsVisible="{Binding ShowSshAppearance}">
+			<TextBlock Text="Font"/>
+			<ComboBox ItemsSource="{Binding FontChoices}" SelectedItem="{Binding SelectedFont, Mode=TwoWay}" HorizontalAlignment="Stretch"
+					  ToolTip.Tip="The terminal's font. Only fixed-width fonts are listed: a terminal needs every character the same width."/>
+			<TextBlock Text="Font size"/>
+			<ComboBox ItemsSource="{Binding FontSizeChoices}" SelectedItem="{Binding SelectedFontSize, Mode=TwoWay}" HorizontalAlignment="Stretch"
+					  ToolTip.Tip="Also changed in the session with Ctrl+plus and Ctrl+minus, which this remembers."/>
+		</StackPanel>
+
+		<StackPanel Spacing="6" IsVisible="{Binding ShowSizeAndScale}">
+			<TextBlock Text="Desktop size"/>
+			<ComboBox ItemsSource="{Binding DesktopSizeChoices}" SelectedItem="{Binding SelectedDesktopSize, Mode=TwoWay}" HorizontalAlignment="Stretch"
+					  ToolTip.Tip="Fit the tab, or a fixed size the picture is stretched from. A smaller desktop also sends less data, for slow connections."/>
+			<StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsCustomSize}">
+				<TextBlock Text="Width" VerticalAlignment="Center"/>
+				<NumericUpDown Value="{Binding CustomWidth, Mode=TwoWay}" Minimum="200" Maximum="8192" Increment="1" FormatString="0" Width="130"/>
+				<TextBlock Text="Height" VerticalAlignment="Center" Margin="8,0,0,0"/>
+				<NumericUpDown Value="{Binding CustomHeight, Mode=TwoWay}" Minimum="200" Maximum="8192" Increment="1" FormatString="0" Width="130"/>
+				<TextBlock Text="pixels, 200 to 8192" VerticalAlignment="Center" Opacity="0.7"/>
+			</StackPanel>
+			<TextBlock Text="Scaling"/>
+			<ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding SelectedScale, Mode=TwoWay}" HorizontalAlignment="Stretch"
+					  ToolTip.Tip="How big text and controls look. RDP: the remote draws them bigger, as Windows display scaling does. VNC: a smaller desktop, enlarged."/>
+			<TextBlock Text="{Binding RdpScalingNote}" IsVisible="{Binding ShowRdpScalingNote}" TextWrapping="Wrap" MaxWidth="460" Opacity="0.8"/>
+			<TextBlock Text="{Binding VncSizeNote}" IsVisible="{Binding ShowVncAppearance}" TextWrapping="Wrap" MaxWidth="460" Opacity="0.8"/>
+		</StackPanel>
+
+		<TextBlock Text="{Binding MacSizeNote}" IsVisible="{Binding ShowMacAppearance}" TextWrapping="Wrap" MaxWidth="460" Opacity="0.8"/>
+
+		<StackPanel Spacing="6" IsVisible="{Binding !ShowSshAppearance}">
+			<TextBlock Text="Colours"/>
+			<ComboBox ItemsSource="{Binding ColourChoices}" SelectedItem="{Binding SelectedColour, Mode=TwoWay}" HorizontalAlignment="Stretch"
+					  ToolTip.Tip="Fewer colours send less data, for slow connections. Takes effect when the session reconnects."/>
+		</StackPanel>
+
+		<StackPanel Spacing="6" IsVisible="{Binding ShowColourAndQuality}">
+			<TextBlock Text="Picture quality"/>
+			<ComboBox ItemsSource="{Binding QualityChoices}" SelectedItem="{Binding SelectedQuality, Mode=TwoWay}" HorizontalAlignment="Stretch"
+					  ToolTip.Tip="How finely photos and video are compressed, in full colour. Lower sends less data."/>
+		</StackPanel>
+
+		<StackPanel Spacing="6" IsVisible="{Binding ShowRdpAppearance}">
+			<TextBlock Text="Graphics pipeline"/>
+			<ComboBox ItemsSource="{Binding PipelineChoices}" SelectedItem="{Binding SelectedPipeline, Mode=TwoWay}" HorizontalAlignment="Stretch"
+					  ToolTip.Tip="The newer way Windows sends its screen, as H.264 video. Auto turns it on when this computer can decode H.264. If the picture redraws wrongly or the session drops, set Off."/>
+		</StackPanel>
+
+		<TextBlock Text="Notes"/>
+		<ScrollViewer Height="100" VerticalScrollBarVisibility="Auto">
+			<TextBox Text="{Binding Notes, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap"/>
+		</ScrollViewer>
+
+		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,20,0,0">
+			<Button Content="Save" Command="{Binding SaveCommand}" IsDefault="True"/>
+			<Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True"/>
+		</StackPanel>
+
+	</StackPanel>
+</Window>

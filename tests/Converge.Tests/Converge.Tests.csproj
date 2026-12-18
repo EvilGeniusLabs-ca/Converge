@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- xunit.v3 on Microsoft.Testing.Platform: the test project is an executable,
+       and global.json's test runner setting is what makes `dotnet test` use it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Run in Microsoft.Testing.Platform mode. Without it the executable starts
+         xunit's own runner, which `dotnet test` on .NET 10 does not reliably
+         drive: it reported "Zero tests ran" (exit code 5). -->
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Converge.Data\Converge.Data.csproj" />
+    <ProjectReference Include="..\..\src\Converge.Sessions\Converge.Sessions.csproj" />
+    <!-- The app itself, for view model tests. View models take every service
+         through their constructors, so they run here with a fake IDialogService
+         and no windows. -->
+    <ProjectReference Include="..\..\src\Converge\Converge.csproj" />
+  </ItemGroup>
+
+</Project>

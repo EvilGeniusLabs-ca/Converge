@@ -1,0 +1,69 @@
+<Project>
+
+  <!-- Settings shared by every project in the solution. Anything here can be
+       overridden in an individual csproj, but the default is that it is not. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <!-- One output tree at the repository root instead of bin/obj beside every
+       project. The SDK splits it by configuration and runtime identifier. -->
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+  </PropertyGroup>
+
+  <!-- The platforms Converge is published for. osx-x64 is included on purpose
+       (see Documentation/Decisions.md); win-arm64 is not. -->
+  <PropertyGroup>
+    <ConvergeRuntimeIdentifiers>win-x64;linux-x64;linux-arm64;osx-x64;osx-arm64</ConvergeRuntimeIdentifiers>
+  </PropertyGroup>
+
+  <!-- Shipping shape, applied whenever a runtime is named and so never to a
+       plain `dotnet build`. One executable with the runtime inside it. Nobody
+       installing Converge should have to install .NET first. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <!-- Report every trim warning rather than one summary per assembly, but do
+         not fail the publish on them: EF Core's internals emit trim warnings no
+         consumer can fix. Running the published binary is the real check. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <ILLinkTreatWarningsAsErrors>false</ILLinkTreatWarningsAsErrors>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- Assemblies the trimmer must keep whole.
+       The Converge app itself is not rooted: views use compiled bindings, and any
+       reflection in our own code fails the publish (IL warnings are errors for
+       our code). Converge.Data and EF: migrations are found by reflecting over the assembly
+       for the Migration attribute; trimmed, Migrate() silently finds nothing. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <TrimmerRootAssembly Include="Converge.Data" />
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore" />
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Relational" />
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <TrimmerRootAssembly Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <!-- Product identity, stamped into every assembly. -->
+  <PropertyGroup>
+    <Product>Converge</Product>
+    <Company>EvilGeniusLabs</Company>
+    <Authors>Richard Barnes</Authors>
+    <Copyright>Copyright (c) 2025 Richard Barnes</Copyright>
+    <!-- Raised by hand: the third number goes up for every copy that leaves the
+         build machine - an install, a test build (Decisions.md: Version numbers). -->
+    <Version>0.5.0</Version>
+  </PropertyGroup>
+
+</Project>

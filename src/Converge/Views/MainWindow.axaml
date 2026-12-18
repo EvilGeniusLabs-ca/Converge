@@ -1,0 +1,389 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="https://github.com/avaloniaui/designer"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:dd="clr-namespace:Avalonia.Input;assembly=Avalonia.Base"
+        xmlns:local="clr-namespace:Converge.Models"
+        xmlns:vm="using:Converge.ViewModels"
+        xmlns:sessions="using:Converge.Sessions"
+        xmlns:views="using:Converge.Views"
+        mc:Ignorable="d"
+        x:Class="Converge.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Width="1280" Height="800"
+        Title="{Binding WindowTitle}">
+
+
+	<DockPanel>
+
+		<!-- Menu Bar -->
+		<Menu DockPanel.Dock="Top">
+			<MenuItem Header="_File">
+				<MenuItem Header="New Connection" InputGesture="{OnPlatform Ctrl+N, macOS=Meta+N}" ToolTip.Tip="Create a new SSH, RDP, or VNC connection."
+                          Command="{Binding NewConnectionCommand}"/>
+				<MenuItem Header="Edit _Connection" ToolTip.Tip="Edit the selected connection. Available when a connection is selected."
+                          ToolTip.ShowOnDisabled="True" Command="{Binding EditConnectionCommand}"/>
+				<MenuItem Header="Rename" InputGesture="F2" ToolTip.Tip="Rename the selected connection or folder. Available when one is selected."
+                          ToolTip.ShowOnDisabled="True" Command="{Binding RenameCommand}"/>
+				<MenuItem Header="Duplicate Connection" ToolTip.Tip="Copy the selected connection and open the copy in the editor. Available when a connection is selected."
+                          ToolTip.ShowOnDisabled="True" Command="{Binding DuplicateConnectionCommand}"/>
+				<MenuItem Header="Delete Connection" InputGesture="Delete" ToolTip.Tip="Remove the selected connection. Available when a connection is selected."
+                          ToolTip.ShowOnDisabled="True" Command="{Binding DeleteConnectionCommand}"/>
+				<Separator/>
+				
+				<MenuItem Header="Connect" ToolTip.Tip="Connect to the selected host. Available when a connection is selected."
+                          ToolTip.ShowOnDisabled="True" Command="{Binding ConnectCommand}"/>
+				<MenuItem Header="Disconnect" ToolTip.Tip="Disconnect the session in front and close its tab. Available while a session is open."
+                          ToolTip.ShowOnDisabled="True" Command="{Binding DisconnectCommand}"/>
+				<Separator/>
+				<MenuItem Header="Create Folder" InputGesture="{OnPlatform Ctrl+Shift+N, macOS=Meta+Shift+N}" ToolTip.Tip="Create a new folder inside the selected folder, or at the top level." Command="{Binding CreateFolderCommand}"/>
+				<MenuItem Header="Delete Folder" InputGesture="Delete" ToolTip.Tip="Delete the selected folder and everything in it. Available when a folder is selected."
+                          ToolTip.ShowOnDisabled="True" Command="{Binding DeleteFolderCommand}"/>
+				
+				<Separator/>
+				<MenuItem Header="_Back Up..." ToolTip.Tip="Save a copy of the database as a zip file, wherever you choose." Command="{Binding BackupCommand}"/>
+				<MenuItem Header="_Import..." ToolTip.Tip="Bring in the connections from another Converge database or backup, into a folder of their own." Command="{Binding ImportCommand}"/>
+				<MenuItem Header="Import from _Remote Desktop Manager..." ToolTip.Tip="Bring in the SSH, RDP and VNC connections from a Remote Desktop Manager vault exported as JSON (plain or encrypted). Passwords can come from its CSV export, if you have one." Command="{Binding ImportRdmCommand}"/>
+				<Separator/>
+				<MenuItem Header="Change _Password" ToolTip.Tip="Change your master password." Command="{Binding ChangePasswordCommand}"/>
+				<Separator/>
+				<MenuItem Header="Close" ToolTip.Tip="Close the application." Click="CloseApplicationMenuItem_Click"/>
+			</MenuItem>
+			<MenuItem Header="_Edit">
+				<MenuItem Header="Cut" ToolTip.Tip="Cut selected text" Click="Cut_Click" InputGesture="Ctrl+X"/>
+				<MenuItem Header="Copy" ToolTip.Tip="Copy selected text" Click="Copy_Click" InputGesture="Ctrl+C"/>
+				<MenuItem Header="Paste" ToolTip.Tip="Paste from clipboard" Click="Paste_Click" InputGesture="Ctrl+V"/>
+				<Separator/>
+				<MenuItem Header="_Settings..." InputGesture="{OnPlatform Ctrl+OemComma, macOS=Meta+OemComma}"
+						  ToolTip.Tip="Converge's own settings: the log level and how long logs are kept. Each connection's display settings are in its editor."
+						  Command="{Binding OpenSettingsCommand}"/>
+			</MenuItem>
+			<MenuItem Header="_Help">
+				<MenuItem Header="_About Converge" ToolTip.Tip="Version, licence, and links." Command="{Binding AboutCommand}"/>
+				<MenuItem Header="_Help" InputGesture="F1" ToolTip.Tip="Open the Converge help on evilgeniuslabs.ca." Command="{Binding HelpCommand}"/>
+				<Separator/>
+				<MenuItem Header="Open Log _Folder" ToolTip.Tip="Open the folder holding the log files." Command="{Binding OpenLogFolderCommand}"/>
+			</MenuItem>
+		</Menu>
+
+		<!-- Toolbar -->
+		<DockPanel DockPanel.Dock="Top" Margin="4">
+			<!-- EvilGeniusLabs mark: far right, as tall as the toolbar buttons; opens About
+			     (which has the donate link), as in Thermalith -->
+			<Button DockPanel.Dock="Right" Command="{Binding AboutCommand}"
+					Padding="0" Background="Transparent" BorderThickness="0"
+					Cursor="Hand" VerticalAlignment="Center" ToolTip.Tip="About Converge">
+				<Image Source="/Assets/evilgenius.png" Height="{Binding #NewButton.Bounds.Height}"/>
+			</Button>
+
+			<!-- Icons from the Tabler font the tree and tabs use (plus, trash, pencil,
+			     plug-connected, plug-connected-x), so they look the same on every
+			     platform; emoji came out differently on each -->
+			<StackPanel Orientation="Horizontal" Spacing="6">
+				<StackPanel.Styles>
+					<Style Selector="TextBlock.toolIcon">
+						<Setter Property="FontFamily" Value="{StaticResource TablerIcons}"/>
+						<Setter Property="FontSize" Value="16"/>
+					</Style>
+					<Style Selector="Button TextBlock">
+						<Setter Property="VerticalAlignment" Value="Center"/>
+					</Style>
+				</StackPanel.Styles>
+				<Button x:Name="NewButton" ToolTip.Tip="Create a new connection" Command="{Binding NewConnectionCommand}">
+					<StackPanel Orientation="Horizontal" Spacing="4">
+						<TextBlock Classes="toolIcon" Text="&#xEB0B;"/>
+						<TextBlock Text="New"/>
+					</StackPanel>
+				</Button>
+				<Button ToolTip.Tip="Delete the selected connection. Available when a connection is selected."
+						ToolTip.ShowOnDisabled="True" Command="{Binding DeleteConnectionCommand}">
+					<StackPanel Orientation="Horizontal" Spacing="4">
+						<TextBlock Classes="toolIcon" Text="&#xEB41;"/>
+						<TextBlock Text="Delete"/>
+					</StackPanel>
+				</Button>
+
+				<Button ToolTip.Tip="Edit the selected connection. Available when a connection is selected."
+						ToolTip.ShowOnDisabled="True" Command="{Binding EditConnectionCommand}">
+					<StackPanel Orientation="Horizontal" Spacing="4">
+						<TextBlock Classes="toolIcon" Text="&#xEB04;"/>
+						<TextBlock Text="Edit"/>
+					</StackPanel>
+				</Button>
+				<Button ToolTip.Tip="Connect to the selected host. Available when a connection is selected."
+						ToolTip.ShowOnDisabled="True" Command="{Binding ConnectCommand}">
+					<StackPanel Orientation="Horizontal" Spacing="4">
+						<TextBlock Classes="toolIcon" Text="&#xF00A;"/>
+						<TextBlock Text="Connect"/>
+					</StackPanel>
+				</Button>
+				<Button ToolTip.Tip="Disconnect the session in front and close its tab. Available while a session is open."
+						ToolTip.ShowOnDisabled="True" Command="{Binding DisconnectCommand}">
+					<StackPanel Orientation="Horizontal" Spacing="4">
+						<TextBlock Classes="toolIcon" Text="&#xF0A0;"/>
+						<TextBlock Text="Disconnect"/>
+					</StackPanel>
+				</Button>
+			</StackPanel>
+		</DockPanel>
+
+		<!-- Status Bar -->
+		<Border DockPanel.Dock="Bottom" Background="{DynamicResource StatusBarBackgroundBrush}" Padding="4">
+			<TextBlock Text="{Binding StatusMessage}"/>
+		</Border>
+
+		<!-- Main Content Grid -->
+		<Grid x:Name="MainLayoutGrid">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="{Binding LeftPaneWidth}" MinWidth="42"/>
+				<ColumnDefinition Width="6"/>
+				<ColumnDefinition Width="*"/>
+			</Grid.ColumnDefinitions>
+
+			<!-- Left panel -->
+			<!-- Ctrl+N / Ctrl+Shift+N (Cmd on macOS) are caught in the code-behind on
+			     their way down to the list, before the list can claim them -->
+			<DockPanel x:Name="ListPane" Grid.Column="0" Background="{DynamicResource PaneBackgroundBrush}" LastChildFill="True">
+
+				<Grid x:Name="FilterRow" DockPanel.Dock="Top" Margin="4" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+					<Button Grid.Column="0"
+							Command="{Binding TogglePaneCommand}"
+							Content="☰"
+							Width="32" Height="32"/>
+
+					<TextBox x:Name="FilterBox"
+							 Grid.Column="1"
+							 Text="{Binding FilterText}"
+							 PlaceholderText="Filter by name or host"
+							 ToolTip.Tip="Show only connections whose name or host contains this text"
+							 VerticalAlignment="Center"
+							 Margin="4,0"/>
+
+					<Button x:Name="ClearFilterButton"
+							Grid.Column="2"
+							Width="24"
+							Height="24"
+							Padding="0"
+							ToolTip.Tip="Clear filter"
+							Command="{Binding ClearFilterCommand}">
+						<TextBlock Text="✕"
+								   HorizontalAlignment="Center"
+								   VerticalAlignment="Center"/>
+					</Button>
+				</Grid>
+
+				<!-- Fills the pane so the empty space below the last row is a drop target
+				     (drop there = move to the end of the root list). Transparent, not
+				     null, background so that space is hit-tested. -->
+				<Panel>
+					<!-- The empty list says why it is empty, as wrapped text over the list.
+					     Not hit-testable, so right-click on it still reaches the list's menu. -->
+					<TextBlock IsVisible="{Binding IsListEmpty}" IsHitTestVisible="False"
+							   Text="{Binding EmptyListText}" TextWrapping="Wrap"
+							   VerticalAlignment="Top" Margin="12,10,12,0"/>
+					<TreeView x:Name="ConnectionsTreeView"
+							  Focusable="True"
+							  Background="Transparent"
+							  ScrollViewer.VerticalScrollBarVisibility="Auto"
+							  ItemsSource="{Binding ConnectionTreeItems}"
+							  SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+							  SelectionMode="Multiple"
+							  SelectionChanged="TreeView_SelectionChanged"
+							  PointerPressed="TreeView_PointerPressed"
+							  dd:DragDrop.AllowDrop="True"
+							  dd:DragDrop.DragOver="TreeView_DragOver"
+							  dd:DragDrop.Drop="TreeView_Drop"
+							  dd:DragDrop.DragLeave="TreeView_DragLeave"
+							  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+							  Margin="4"
+							  DoubleTapped="ConnectionsTreeView_DoubleTapped">
+
+						<!-- Expanded state lives on the item, so folders stay open when the
+						     view model rebuilds the tree -->
+						<!-- Right-click menu. Right-click selects the row under the pointer (or
+						     clears the selection on empty space) first, so the entries shown and
+						     enabled follow the selection. Same commands as the File menu. -->
+						<TreeView.KeyBindings>
+							<KeyBinding Gesture="F2" Command="{Binding RenameCommand}"/>
+							<KeyBinding Gesture="Delete" Command="{Binding DeleteSelectedCommand}"/>
+							<!-- macOS keyboards mostly have no forward Delete; Finder uses Cmd+Backspace -->
+							<KeyBinding Gesture="Meta+Back" Command="{Binding DeleteSelectedCommand}"/>
+							<KeyBinding Gesture="Insert" Command="{Binding NewConnectionCommand}"/>
+						</TreeView.KeyBindings>
+
+						<TreeView.ContextMenu>
+							<ContextMenu>
+								<MenuItem Header="Connect" FontWeight="Bold" IsVisible="{Binding IsConnectionSelected}"
+										  ToolTip.Tip="Connect to this host. Same as double-click." Command="{Binding ConnectCommand}"/>
+								<MenuItem Header="Disconnect" IsVisible="{Binding IsConnectionSelected}"
+										  ToolTip.Tip="Disconnect this connection's sessions and close their tabs. Available while one is open."
+										  ToolTip.ShowOnDisabled="True" Command="{Binding DisconnectSelectedCommand}"/>
+								<Separator IsVisible="{Binding IsConnectionSelected}"/>
+								<MenuItem Header="Edit Connection" IsVisible="{Binding IsConnectionSelected}"
+										  ToolTip.Tip="Edit this connection." Command="{Binding EditConnectionCommand}"/>
+								<MenuItem Header="Rename" InputGesture="F2" IsVisible="{Binding IsConnectionSelected}"
+										  ToolTip.Tip="Rename this connection." Command="{Binding RenameCommand}"/>
+								<MenuItem Header="Duplicate Connection" IsVisible="{Binding IsConnectionSelected}"
+										  ToolTip.Tip="Copy this connection and open the copy in the editor." Command="{Binding DuplicateConnectionCommand}"/>
+								<Separator IsVisible="{Binding IsConnectionSelected}"/>
+								<MenuItem Header="Delete Connection" InputGesture="Delete" IsVisible="{Binding IsConnectionSelected}"
+										  ToolTip.Tip="Remove this connection." Command="{Binding DeleteConnectionCommand}"/>
+
+								<MenuItem Header="New Connection" IsVisible="{Binding CanCreateHere}"
+										  ToolTip.Tip="Create a new SSH, RDP, or VNC connection here." Command="{Binding NewConnectionCommand}"/>
+								<MenuItem Header="Create Folder" IsVisible="{Binding CanCreateHere}"
+										  ToolTip.Tip="Create a new folder here." Command="{Binding CreateFolderCommand}"/>
+								<Separator IsVisible="{Binding IsFolderSelected}"/>
+								<MenuItem Header="Rename" InputGesture="F2" IsVisible="{Binding IsFolderSelected}"
+										  ToolTip.Tip="Rename this folder." Command="{Binding RenameCommand}"/>
+								<MenuItem Header="Delete Folder" InputGesture="Delete" IsVisible="{Binding IsFolderSelected}"
+										  ToolTip.Tip="Delete this folder and everything in it." Command="{Binding DeleteFolderCommand}"/>
+								<Separator IsVisible="{Binding !IsNothingSelected}"/>
+								<MenuItem Header="Move to Folder..." IsVisible="{Binding !IsNothingSelected}"
+										  ToolTip.Tip="Move what is selected into a folder chosen from a list. Ctrl+click or Shift+click selects several."
+										  Command="{Binding MoveToFolderCommand}"/>
+							</ContextMenu>
+						</TreeView.ContextMenu>
+
+						<TreeView.Styles>
+							<Style Selector="TreeViewItem" x:DataType="local:ConnectionTreeItem">
+								<Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+							</Style>
+							<!-- Where a drag would drop: into the folder (highlight), or just above
+							     it (a line drawn inside the top edge, so the rows do not move) -->
+							<Style Selector="TreeViewItem.dropInto /template/ Border#PART_LayoutRoot">
+								<Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}"/>
+							</Style>
+							<Style Selector="TreeViewItem.dropBefore /template/ Border#PART_LayoutRoot">
+								<Setter Property="BoxShadow" Value="inset 0 3 0 0 #3C8CE6"/>
+							</Style>
+						</TreeView.Styles>
+
+						<TreeView.ItemTemplate>
+							<TreeDataTemplate DataType="local:ConnectionTreeItem" ItemsSource="{Binding Children}">
+								<StackPanel
+									Orientation="Horizontal" Margin="0" Spacing="4" VerticalAlignment="Center">
+
+									<TextBlock FontFamily="{StaticResource TablerIcons}" FontSize="16"
+											   VerticalAlignment="Center"
+											   Text="{Binding Connection, Converter={StaticResource ProtocolIconConverter}}" />
+									<TextBlock Text="{Binding Name}"
+											   VerticalAlignment="Center"
+											   TextTrimming="CharacterEllipsis" />
+								</StackPanel>
+							</TreeDataTemplate>
+
+						</TreeView.ItemTemplate>
+					</TreeView>
+				</Panel>
+			</DockPanel>
+
+
+			<!-- Draggable splitter: a quiet 1 px line, with the whole 6 px column to grab
+			     (transparent, so it is hit-tested) and the line widening on hover -->
+			<Rectangle Grid.Column="1" Width="1" HorizontalAlignment="Center"
+					   Fill="{DynamicResource SplitterBrush}" IsHitTestVisible="False"/>
+			<GridSplitter x:Name="PaneSplitter" Grid.Column="1"
+                          Background="Transparent"
+                          ShowsPreview="True"
+                          ResizeDirection="Columns"
+                          HorizontalAlignment="Stretch"/>
+
+			<!-- Right panel: one tab per open session. Full screen pops the session out
+			     into a window of its own (SessionWindow). -->
+			<Panel x:Name="SessionArea" Grid.Column="2" Margin="4">
+				<TextBlock IsVisible="{Binding !SessionManager.HasSessions}" Opacity="0.75"
+						   HorizontalAlignment="Center" VerticalAlignment="Center"
+						   TextWrapping="Wrap" TextAlignment="Center" Margin="20"
+						   Text="{Binding SessionAreaHint}"/>
+
+				<TabControl x:Name="Sessions"
+							ItemsSource="{Binding SessionManager.Sessions}"
+							SelectedItem="{Binding SessionManager.ActiveSession, Mode=TwoWay}">
+					<TabControl.ItemTemplate>
+						<DataTemplate x:DataType="sessions:Session">
+							<!-- Transparent background so the whole tab label takes the right-click
+							     (SessionMenu, opened from the code-behind) -->
+							<StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent">
+								<!-- State, by shape: plug connected, loader connecting, warning
+								     triangle failed, unplugged disconnected; colour only reinforces -->
+								<TextBlock Classes="state" VerticalAlignment="Center"
+										   Text="{Binding State, Converter={StaticResource SessionStateIconConverter}}"
+										   Classes.connected="{Binding IsConnected}"
+										   Classes.busy="{Binding IsBusy}"
+										   Classes.failed="{Binding IsFailed}"
+										   ToolTip.Tip="{Binding StatusText}"/>
+								<!-- Open lock: connected without encryption (Decisions.md: VNC encryption) -->
+								<TextBlock IsVisible="{Binding NotEncrypted}" VerticalAlignment="Center"
+										   FontFamily="{StaticResource TablerIcons}" FontSize="14" Text="&#xEAE1;"
+										   ToolTip.Tip="Not encrypted: what you type and see can be read on the network."/>
+								<TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+								<!-- Connection information (Decisions.md): a gauge, on sessions with a
+								     measured picture -->
+								<Button Classes="tabClose" VerticalAlignment="Center" IsVisible="{Binding IsMeasured}"
+										ToolTip.Tip="Connection information: data received, frames drawn, processor use"
+										Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowConnectionInfoCommand}"
+										CommandParameter="{Binding}">
+									<TextBlock FontFamily="{StaticResource TablerIcons}" FontSize="13" Text="&#xEAB1;"/>
+								</Button>
+								<!-- Full screen: four drawn corners -->
+								<Button Classes="tabClose" VerticalAlignment="Center"
+										ToolTip.Tip="Full screen (F11)"
+										Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleFullScreenCommand}"
+										CommandParameter="{Binding}">
+									<Path Data="M0,3 L0,0 L3,0 M7,0 L10,0 L10,3 M10,7 L10,10 L7,10 M3,10 L0,10 L0,7"
+										  Width="10" Height="10" StrokeThickness="1.5"
+										  Stroke="{Binding $parent[Button].Foreground}"/>
+								</Button>
+								<!-- Pop out: an arrow up and out of a box -->
+								<Button Classes="tabClose" VerticalAlignment="Center"
+										ToolTip.Tip="Pop out into a window of its own"
+										Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PopOutCommand}"
+										CommandParameter="{Binding}">
+									<Path Data="M4,1 L0,1 L0,10 L9,10 L9,6 M5,0 L10,0 L10,5 M10,0 L4,6"
+										  Width="10" Height="10" StrokeThickness="1.5"
+										  Stroke="{Binding $parent[Button].Foreground}"/>
+								</Button>
+								<!-- A drawn X rather than a text glyph: glyphs sit off-centre
+								     in their line box, a path centres exactly -->
+								<Button Classes="tabClose" VerticalAlignment="Center"
+										ToolTip.Tip="Disconnect and close this tab"
+										Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CloseSessionCommand}"
+										CommandParameter="{Binding}">
+									<Path Data="M0,0 L8,8 M8,0 L0,8" Width="8" Height="8" StrokeThickness="1.5"
+										  Stroke="{Binding $parent[Button].Foreground}"/>
+								</Button>
+							</StackPanel>
+						</DataTemplate>
+					</TabControl.ItemTemplate>
+					<TabControl.ContentTemplate>
+						<DataTemplate x:DataType="sessions:Session">
+							<views:SessionHostView/>
+						</DataTemplate>
+					</TabControl.ContentTemplate>
+					<TabControl.Styles>
+						<!-- Tabs drawn as tabs: normal text size, rounded top corners, a gap
+						     between them, and no Fluent underline -->
+						<Style Selector="TabItem">
+							<Setter Property="FontSize" Value="14"/>
+							<Setter Property="MinHeight" Value="34"/>
+							<Setter Property="Padding" Value="12,0,6,0"/>
+							<Setter Property="Margin" Value="0,0,2,0"/>
+							<Setter Property="CornerRadius" Value="6,6,0,0"/>
+							<Setter Property="VerticalContentAlignment" Value="Center"/>
+						</Style>
+						<Style Selector="TabItem /template/ Border#PART_SelectedPipe">
+							<Setter Property="IsVisible" Value="False"/>
+						</Style>
+						<Style Selector="TabItem /template/ Rectangle#PART_SelectedPipe">
+							<Setter Property="IsVisible" Value="False"/>
+						</Style>
+
+					</TabControl.Styles>
+				</TabControl>
+
+			</Panel>
+		</Grid>
+
+	</DockPanel>
+</Window>

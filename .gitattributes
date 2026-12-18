@@ -1,0 +1,36 @@
+* text=auto eol=lf
+
+# Scripts - CRLF in a .sh fails to run on Linux
+*.sh     text eol=lf
+*.ps1    text eol=crlf
+*.cmd    text eol=crlf
+*.bat    text eol=crlf
+*.sln    text eol=crlf
+
+# Source and project files
+*.cs     text
+*.axaml  text
+*.xaml   text
+*.csproj text
+*.slnx   text
+*.props  text
+*.targets text
+*.json   text
+*.md     text
+*.yml    text
+*.xml    text
+*.manifest text
+
+# Binary
+*.png    binary
+*.jpg    binary
+*.gif    binary
+*.ico    binary
+*.ttf    binary
+*.otf    binary
+*.zip    binary
+*.7z     binary
+*.db     binary
+*.sqlite binary
+*.aps    binary
+*.ogg    binary

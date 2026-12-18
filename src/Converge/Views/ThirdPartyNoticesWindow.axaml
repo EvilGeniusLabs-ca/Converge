@@ -1,0 +1,62 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Converge.ViewModels"
+        xmlns:svc="using:Converge.Services"
+        x:Class="Converge.Views.ThirdPartyNoticesWindow"
+        x:DataType="vm:ThirdPartyNoticesViewModel"
+        Title="Third-party notices"
+        Width="760" Height="720" MinWidth="480" MinHeight="480"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+
+	<!-- Reads top to bottom: what this is, pick a component, read its notice, close -->
+	<Grid Margin="20" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10">
+		<TextBlock Grid.Row="0" TextWrapping="Wrap"
+				   Text="Converge includes software written by other people. Choose a component to read its copyright notice and licence."/>
+
+		<ListBox Grid.Row="1" Height="220"
+				 SelectionChanged="Entries_SelectionChanged"
+				 ItemsSource="{Binding Entries}"
+				 SelectedItem="{Binding Selected}">
+			<ListBox.ItemTemplate>
+				<DataTemplate x:DataType="svc:NoticeEntry">
+					<StackPanel Spacing="1">
+						<TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+						<TextBlock Text="{Binding Summary}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis"/>
+					</StackPanel>
+				</DataTemplate>
+			</ListBox.ItemTemplate>
+		</ListBox>
+
+		<StackPanel Grid.Row="2" Spacing="2" Margin="0,4,0,0">
+			<SelectableTextBlock Text="{Binding Selected.Title, FallbackValue={x:Null}}" FontWeight="Bold" TextWrapping="Wrap"/>
+			<SelectableTextBlock FontSize="12" TextWrapping="Wrap"
+								 IsVisible="{Binding Selected.Version, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+								 Text="{Binding Selected.Version, StringFormat='Version {0}', FallbackValue={x:Null}}"/>
+			<SelectableTextBlock FontSize="12" TextWrapping="Wrap"
+								 IsVisible="{Binding Selected.Licence, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+								 Text="{Binding Selected.Licence, StringFormat='Licence: {0}', FallbackValue={x:Null}}"/>
+			<SelectableTextBlock FontSize="12" TextWrapping="Wrap"
+								 IsVisible="{Binding Selected.Copyright, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+								 Text="{Binding Selected.Copyright, FallbackValue={x:Null}}"/>
+			<Button Classes="link" FontSize="12" HorizontalAlignment="Left"
+					IsVisible="{Binding Selected.ProjectUrl, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+					Command="{Binding OpenProjectCommand}"
+					ToolTip.Tip="Open the project's page in your browser">
+				<TextBlock Text="{Binding Selected.ProjectUrl, FallbackValue={x:Null}}"/>
+			</Button>
+		</StackPanel>
+
+		<Border Grid.Row="3" BorderThickness="1" CornerRadius="4"
+				BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+			<ScrollViewer x:Name="TextScroller" Padding="10,8">
+				<SelectableTextBlock Text="{Binding Selected.Text, FallbackValue={x:Null}}"
+									 TextWrapping="Wrap" FontSize="12"/>
+			</ScrollViewer>
+		</Border>
+
+		<Button Grid.Row="4" Content="Close" MinWidth="80" HorizontalAlignment="Right"
+				IsDefault="True" IsCancel="True"
+				Command="{Binding CloseCommand}"/>
+	</Grid>
+</Window>

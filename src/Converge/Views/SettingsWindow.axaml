@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Converge.ViewModels"
+        x:Class="Converge.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        MinWidth="520"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        Title="Settings"
+        WindowStartupLocation="CenterOwner">
+
+	<!-- Converge's own settings: the base system only. Each connection's display
+	     and quality settings are in its editor. -->
+	<StackPanel Margin="20" Spacing="6">
+
+		<TextBlock Text="Logging" FontWeight="SemiBold"/>
+
+		<TextBlock Text="Log level"/>
+		<ComboBox ItemsSource="{Binding LogLevels}" SelectedItem="{Binding SelectedLogLevel, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+
+		<TextBlock Text="Keep logs for (days, 0 = forever)" Margin="0,6,0,0"/>
+		<StackPanel Orientation="Horizontal" Spacing="10">
+			<NumericUpDown Value="{Binding LogDaysKept, Mode=TwoWay}" Minimum="0" Maximum="3650" Increment="1" FormatString="0" Width="130"/>
+			<TextBlock Text="{Binding DaysKeptMeaning}" VerticalAlignment="Center" Opacity="0.8"/>
+		</StackPanel>
+
+		<!-- macOS and Linux: system keys; macOS only: what Cmd is on a remote desktop that is not a Mac -->
+		<StackPanel Spacing="6" Margin="0,14,0,0" IsVisible="{Binding ShowKeyboard}">
+			<TextBlock Text="Keyboard" FontWeight="SemiBold"/>
+			<StackPanel Spacing="6" IsVisible="{Binding ShowCommandKey}">
+				<TextBlock Text="Cmd key on a Windows or Linux desktop"/>
+				<ComboBox ItemsSource="{Binding CommandKeys}" SelectedItem="{Binding SelectedCommandKey, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+				<TextBlock Text="A remote Mac always gets Cmd as Cmd." Opacity="0.8"/>
+			</StackPanel>
+			<CheckBox Content="Tell me when keys such as Alt+Tab cannot be sent to the remote desktop" IsChecked="{Binding ShowSystemKeysNotice, Mode=TwoWay}" Margin="0,4,0,0"/>
+		</StackPanel>
+
+		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,20,0,0">
+			<Button Content="Save" Command="{Binding SaveCommand}" IsDefault="True"/>
+			<Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True"/>
+		</StackPanel>
+	</StackPanel>
+</Window>

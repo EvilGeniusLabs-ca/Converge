@@ -1,0 +1,120 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Converge.ViewModels"
+        xmlns:views="using:Converge.Views"
+        x:Class="Converge.Views.SessionWindow"
+        x:DataType="vm:SessionWindowViewModel"
+        Width="1280" Height="800"
+        Title="{Binding WindowTitle}">
+	<!-- A popped-out session: a strip with the session's state, name, full screen,
+	     and dock (the same as the tab's), and the session view. In full screen the
+	     strip hides and the bar at the top takes over, as in the main window.
+	     Closing the window closes the session, as the tab's X does. -->
+	<DockPanel>
+		<!-- Right-click anywhere on the strip for the session's menu (SessionMenu,
+		     opened from the code-behind) -->
+		<Border x:Name="Strip" DockPanel.Dock="Top" IsVisible="{Binding !IsFullScreen}"
+				Background="{DynamicResource StatusBarBackgroundBrush}" Padding="10,4,6,4">
+			<Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+				<!-- State, by shape as on the tab; colour only reinforces -->
+				<TextBlock Grid.Column="0" Classes="state" VerticalAlignment="Center"
+						   Text="{Binding Session.State, Converter={StaticResource SessionStateIconConverter}}"
+						   Classes.connected="{Binding Session.IsConnected}"
+						   Classes.busy="{Binding Session.IsBusy}"
+						   Classes.failed="{Binding Session.IsFailed}"
+						   ToolTip.Tip="{Binding Session.StatusText}"/>
+				<TextBlock Grid.Column="1" Margin="8,0" Text="{Binding Session.Title}"
+						   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+				<!-- Connection information: the gauge, as on the tab -->
+				<Button Grid.Column="2" Classes="tabClose" Margin="0,0,4,0" IsVisible="{Binding Session.IsMeasured}"
+						ToolTip.Tip="Connection information: data received, frames drawn, processor use"
+						Command="{Binding Main.ShowConnectionInfoCommand}" CommandParameter="{Binding Session}">
+					<TextBlock FontFamily="{StaticResource TablerIcons}" FontSize="13" Text="&#xEAB1;"/>
+				</Button>
+				<!-- Full screen: four drawn corners, as on the tab -->
+				<Button Grid.Column="3" Classes="tabClose" Margin="0,0,4,0"
+						ToolTip.Tip="Full screen (F11)"
+						Command="{Binding ToggleFullScreenCommand}">
+					<Path Data="M0,3 L0,0 L3,0 M7,0 L10,0 L10,3 M10,7 L10,10 L7,10 M3,10 L0,10 L0,7"
+						  Width="10" Height="10" StrokeThickness="1.5"
+						  Stroke="{Binding $parent[Button].Foreground}"/>
+				</Button>
+				<!-- Dock: an arrow down into a tray -->
+				<Button Grid.Column="4" Classes="tabClose"
+						ToolTip.Tip="Dock: put this session back in a tab in Converge's main window"
+						Command="{Binding Main.DockCommand}" CommandParameter="{Binding Session}">
+					<Path Data="M0,5 L0,10 L10,10 L10,5 M5,0 L5,7 M2,4 L5,7 L8,4"
+						  Width="10" Height="10" StrokeThickness="1.5"
+						  Stroke="{Binding $parent[Button].Foreground}"/>
+				</Button>
+			</Grid>
+		</Border>
+
+		<Panel>
+			<views:SessionHostView DataContext="{Binding Session}"/>
+
+			<!-- Full screen's bar, as in the main window: pin, the session's name
+			     (right-click anywhere on the bar for the session's menu), connection
+			     information, Send Keys, minimize, back to the window, dock, and close.
+			     Shown and hidden by FullScreenSupport. -->
+			<Border x:Name="FullScreenBar" IsVisible="False" Cursor="Arrow"
+					HorizontalAlignment="Center" VerticalAlignment="Top" MinWidth="420"
+					Background="{DynamicResource StatusBarBackgroundBrush}"
+					CornerRadius="0,0,6,6" Padding="4,2">
+				<Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto">
+					<Grid.Styles>
+						<Style Selector="Button, ToggleButton">
+							<Setter Property="Width" Value="32"/>
+							<Setter Property="Height" Value="28"/>
+							<Setter Property="Padding" Value="0"/>
+							<Setter Property="Background" Value="Transparent"/>
+							<Setter Property="HorizontalContentAlignment" Value="Center"/>
+							<Setter Property="VerticalContentAlignment" Value="Center"/>
+						</Style>
+						<Style Selector="Path">
+							<Setter Property="StrokeThickness" Value="1.5"/>
+							<Setter Property="Stroke" Value="{Binding $parent[TemplatedControl].Foreground}"/>
+						</Style>
+					</Grid.Styles>
+
+					<ToggleButton x:Name="PinBar" Grid.Column="0"
+								  ToolTip.Tip="Keep this bar showing">
+						<Path Data="M3,0 L9,0 M4,0 L4,5 L1,8 L11,8 L8,5 L8,0 M6,8 L6,13" Width="12" Height="13"/>
+					</ToggleButton>
+
+					<TextBlock Grid.Column="1" Margin="16,0" Background="Transparent"
+							   Text="{Binding Session.Title}"
+							   HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+							   ToolTip.Tip="Right-click anywhere on the bar for this session's menu"/>
+
+					<Button Grid.Column="2" IsVisible="{Binding Session.IsMeasured}"
+							ToolTip.Tip="Connection information: data received, frames drawn, processor use"
+							Command="{Binding Main.ShowConnectionInfoCommand}" CommandParameter="{Binding Session}">
+						<TextBlock FontFamily="{StaticResource TablerIcons}" FontSize="14" Text="&#xEAB1;"/>
+					</Button>
+					<!-- Send Keys: Ctrl+Alt+Del and the rest, which the keyboard cannot send -->
+					<Button Grid.Column="3" IsVisible="{Binding Session.SendsKeys}"
+							ToolTip.Tip="Send Keys: Ctrl+Alt+Del, Windows+L, and other combinations"
+							Click="SendKeys_Click">
+						<TextBlock FontFamily="{StaticResource TablerIcons}" FontSize="16" Text="&#xEBD6;"/>
+					</Button>
+					<Button Grid.Column="4" ToolTip.Tip="Minimize this window" Click="Minimize_Click">
+						<Path Data="M0,0 L10,0" Width="10" Height="1"/>
+					</Button>
+					<Button Grid.Column="5" ToolTip.Tip="Back to the window (F11)"
+							Command="{Binding ToggleFullScreenCommand}">
+						<Path Data="M0,3 L7,3 L7,10 L0,10 Z M3,3 L3,0 L10,0 L10,7 L7,7" Width="10" Height="10"/>
+					</Button>
+					<Button Grid.Column="6" ToolTip.Tip="Dock: put this session back in a tab in Converge's main window"
+							Command="{Binding Main.DockCommand}" CommandParameter="{Binding Session}">
+						<Path Data="M0,5 L0,10 L10,10 L10,5 M5,0 L5,7 M2,4 L5,7 L8,4" Width="10" Height="10"/>
+					</Button>
+					<Button Grid.Column="7" ToolTip.Tip="Disconnect and close this window"
+							Command="{Binding Main.CloseSessionCommand}" CommandParameter="{Binding Session}">
+						<Path Data="M0,0 L10,10 M10,0 L0,10" Width="10" Height="10"/>
+					</Button>
+				</Grid>
+			</Border>
+		</Panel>
+	</DockPanel>
+</Window>

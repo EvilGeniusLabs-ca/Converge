@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Converge.ViewModels"
+        x:Class="Converge.Views.ConnectionInfoWindow"
+        x:DataType="vm:ConnectionInfoViewModel"
+        Title="{Binding Title}"
+        Width="460" SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ShowActivated="False">
+
+	<!-- How the session's picture is streaming (Decisions.md: Connection information
+	     window). Always on top so it stays visible over a popped-out or full-screen
+	     session; opened without taking focus, so keys keep going to the remote. -->
+	<StackPanel Margin="16" Spacing="12">
+		<TextBlock Text="{Binding NotConnected}" IsVisible="{Binding NotConnected, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+				   FontWeight="SemiBold" TextWrapping="Wrap"/>
+
+		<!-- The figures: the last second, then average and peak since Start over -->
+		<Grid ColumnDefinitions="*,70,70,70" RowDefinitions="Auto,Auto">
+			<TextBlock Grid.Column="1" Text="Now" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+			<TextBlock Grid.Column="2" Text="Average" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+			<TextBlock Grid.Column="3" Text="Peak" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+			<ItemsControl Grid.Row="1" Grid.ColumnSpan="4" ItemsSource="{Binding Figures}" Margin="0,4,0,0">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate x:DataType="vm:InfoFigure">
+						<Grid ColumnDefinitions="*,70,70,70" Margin="0,2">
+							<TextBlock Text="{Binding Label}"/>
+							<TextBlock Grid.Column="1" Text="{Binding Now}" HorizontalAlignment="Right"/>
+							<TextBlock Grid.Column="2" Text="{Binding Average}" HorizontalAlignment="Right"/>
+							<TextBlock Grid.Column="3" Text="{Binding Peak}" HorizontalAlignment="Right"/>
+						</Grid>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+		</Grid>
+
+		<TextBlock Text="{Binding Coverage}" TextWrapping="Wrap" Opacity="0.75"/>
+		<TextBlock IsVisible="{Binding Formats, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap">
+			<Run Text="Formats:" FontWeight="SemiBold"/>
+			<Run Text="{Binding Formats}"/>
+		</TextBlock>
+
+		<!-- What the reading was taken under -->
+		<ItemsControl ItemsSource="{Binding Facts}">
+			<ItemsControl.ItemTemplate>
+				<DataTemplate x:DataType="vm:InfoFact">
+					<Grid ColumnDefinitions="150,*" Margin="0,2">
+						<TextBlock Text="{Binding Label}" Opacity="0.75"/>
+						<TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
+					</Grid>
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
+
+		<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+			<Button Content="Start Over" Command="{Binding StartOverCommand}"
+					ToolTip.Tip="Begin the averages and peaks again from now. The log's summary line keeps the whole session."/>
+			<Button x:Name="CopyButton" Content="Copy" Click="OnCopy"
+					ToolTip.Tip="Copy the settings and figures as text, in the same words as the log's summary line."/>
+			<Button Content="Close" Click="OnClose" IsCancel="True"/>
+		</StackPanel>
+	</StackPanel>
+</Window>

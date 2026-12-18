@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sessions="using:Converge.Sessions"
+             xmlns:terminal="using:SvcSystems.UI.Terminal"
+             x:Class="Converge.Views.SshSessionView"
+             x:DataType="sessions:SshSession">
+	<!-- The SSH shell. Right-click copies when text is selected and pastes when it
+	     is not; the copy and paste keys are handled in the code-behind. -->
+	<!-- Font and size come from the session's appearance (code-behind) -->
+	<terminal:TerminalControl x:Name="TerminalView"
+							  RightClickAction="CopyOrPaste"/>
+</UserControl>
