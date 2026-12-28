@@ -8,7 +8,9 @@
 #   osx-*    Converge-<version>-<rid>.dmg     (Converge.app beside an Applications link; macOS only)
 #
 # Packages go to artifacts/packages/, outside the publish folder, so a package is
-# never swept into the next one. Debug symbols (.pdb) are left out.
+# never swept into the next one. Debug symbols (.pdb) are left out, and so is any
+# converge.db: running Converge from a publish folder leaves one there, and a
+# package built on a desktop must never carry someone's connection list.
 #
 # Usage:
 #   packaging/package-platform.sh <rid> <publish-dir>
@@ -32,7 +34,18 @@ trap 'rm -rf "$tmp"' EXIT
 
 case "$rid" in
     win-*)
-        ( cd "$publish_dir" && zip -qr "$tmp/$name.zip" . -x '*.pdb' -x 'Converge.app/*' )
+        # zip if installed; otherwise bsdtar, which Arch has (libarchive) and Windows 10+
+        # ships as System32/tar.exe (Git Bash's own tar is GNU tar and cannot write zip)
+        if command -v zip > /dev/null; then
+            ( cd "$publish_dir" && zip -qr "$tmp/$name.zip" . -x '*.pdb' -x 'converge.db*' -x 'Converge.app/*' )
+        else
+            bsdtar_cmd="$(command -v bsdtar || true)"
+            if [[ -z "$bsdtar_cmd" && -n "${SYSTEMROOT:-}" ]]; then
+                bsdtar_cmd="$(cygpath -u "$SYSTEMROOT")/System32/tar.exe"
+            fi
+            [[ -n "$bsdtar_cmd" && -x "$bsdtar_cmd" ]] || { echo "error: need zip or bsdtar to make $name.zip" >&2; exit 1; }
+            ( cd "$publish_dir" && "$bsdtar_cmd" -a -cf "$tmp/$name.zip" --exclude '*.pdb' --exclude 'converge.db*' --exclude 'Converge.app' . )
+        fi
         mv "$tmp/$name.zip" "$out/"
         echo "    packaged $out/$name.zip"
         ;;
@@ -41,7 +54,7 @@ case "$rid" in
         cp "$root/packaging/linux/install.sh" "$publish_dir/install.sh"
         chmod +x "$publish_dir/install.sh"
         cp "$root/src/Converge/Assets/icon.png" "$publish_dir/converge.png"
-        tar --exclude='*.pdb' -czf "$tmp/$name.tar.gz" -C "$publish_dir" .
+        tar --exclude='*.pdb' --exclude='converge.db*' -czf "$tmp/$name.tar.gz" -C "$publish_dir" .
         mv "$tmp/$name.tar.gz" "$out/"
         echo "    packaged $out/$name.tar.gz"
         ;;

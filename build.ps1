@@ -20,6 +20,22 @@
     Publish without running the test suite first. Off by default, because a
     binary that has not been tested is not worth the disk space.
 
+.PARAMETER Package
+    Also build the downloads into artifacts/packages/ (zip, tar.gz; .app and .dmg
+    on a Mac). Runs the bash scripts in packaging/, through Git Bash on Windows.
+    The folder starts empty, so one run makes one complete set.
+
+.PARAMETER Sign
+    Sign the release. Release builds only. The Windows exe gets Authenticode with the
+    EvilGeniusLabs.ca certificate, after publish and before packaging
+    (packaging/sign-windows.sh, bash: credentials and jsign). With -Package, also
+    SHA256SUMS and SHA256SUMS.asc over the downloads, signed with the EvilGeniusLabs.ca
+    GPG key (packaging/checksums.sh).
+
+.PARAMETER NoChecksums
+    With -Sign, skip SHA256SUMS (CI build jobs: the release job sums every platform's
+    files at once).
+
 .EXAMPLE
     ./build.ps1
     Tests, then publishes for this machine's runtime.
@@ -30,6 +46,10 @@
 
 .EXAMPLE
     ./build.ps1 -Runtime linux-arm64 -SkipTests
+
+.EXAMPLE
+    ./build.ps1 -Runtime win-x64 -Sign -Package
+    A signed Windows release and its zip.
 #>
 [CmdletBinding()]
 param(
@@ -41,7 +61,13 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string] $Configuration = 'Release',
 
-    [switch] $SkipTests
+    [switch] $SkipTests,
+
+    [switch] $Package,
+
+    [switch] $Sign,
+
+    [switch] $NoChecksums
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,6 +93,30 @@ function Get-HostRuntime {
     "$os-$cpu"
 }
 
+# Packaging and signing are bash scripts (packaging/), so there is one copy of each.
+# On Windows that means Git Bash, found beside git.exe; never the bash.exe in
+# System32, which is WSL's and runs in a different file system.
+function Get-Bash {
+    if (-not $IsWindows) { return (Get-Command bash -ErrorAction Stop).Source }
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if ($git) {
+        $candidate = Join-Path (Split-Path (Split-Path $git.Source)) 'bin/bash.exe'
+        if (Test-Path $candidate) { return $candidate }
+    }
+    throw 'Git Bash not found. -Package and -Sign need Git for Windows.'
+}
+
+function Invoke-BashScript([string] $script, [string[]] $arguments) {
+    $bash = Get-Bash
+    # Git Bash takes forward slashes in Windows paths.
+    $paths = @($script) + $arguments | ForEach-Object { $_ -replace '\\', '/' }
+    & $bash @paths
+    if ($LASTEXITCODE -ne 0) { throw "$(Split-Path $script -Leaf) failed." }
+}
+
+# Only release builds are signed, never development builds.
+if ($Sign -and $Configuration -ne 'Release') { throw '-Sign is for release builds only; drop -Configuration Debug.' }
+
 if ($All) {
     $runtimes = $supported
 }
@@ -90,13 +140,16 @@ if (-not $SkipTests) {
         Write-Host 'Running tests' -ForegroundColor Cyan
         # No --nologo here: dotnet test forwards unknown options to the test app, and
         # Microsoft.Testing.Platform rejects it and runs zero tests.
-        dotnet test $solution -c $Configuration --no-build
+        dotnet test --solution $solution -c $Configuration --no-build
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed. Nothing published.' }
     }
     else {
         Write-Host 'No test projects under tests/ - nothing to run.' -ForegroundColor Yellow
     }
 }
+
+$packages = Join-Path $root 'artifacts/packages'
+if ($Package -and (Test-Path $packages)) { Remove-Item $packages -Recurse -Force }
 
 foreach ($rid in $runtimes) {
     $out = Join-Path $publishRoot $rid
@@ -110,8 +163,32 @@ foreach ($rid in $runtimes) {
         -o $out `
         --nologo
     if ($LASTEXITCODE -ne 0) { throw "Publish failed on $rid." }
+
+    # Sign before packaging, so the exe inside the zip is the signed one.
+    if ($Sign -and $rid -like 'win-*') {
+        Invoke-BashScript (Join-Path $root 'packaging/sign-windows.sh') @($out)
+    }
+
+    if ($Package) {
+        if ($rid -like 'osx-*' -and $IsMacOS) {
+            Invoke-BashScript (Join-Path $root 'packaging/pack-macapp.sh') @($out)
+        }
+        Invoke-BashScript (Join-Path $root 'packaging/package-platform.sh') @($rid, $out)
+    }
+}
+
+# Last, so the sums cover every download this run made, signed exes included.
+if ($Sign -and -not $NoChecksums) {
+    if ($Package) {
+        Write-Host 'Writing and signing SHA256SUMS' -ForegroundColor Cyan
+        Invoke-BashScript (Join-Path $root 'packaging/checksums.sh') @($packages)
+    }
+    else {
+        Write-Host 'No SHA256SUMS: it covers the downloads, so it needs -Package.' -ForegroundColor Yellow
+    }
 }
 
 Write-Host ''
 Write-Host 'Done. Output:' -ForegroundColor Green
 foreach ($rid in $runtimes) { Write-Host "  $(Join-Path $publishRoot $rid)" }
+if ($Package) { Write-Host "  $(Join-Path $root 'artifacts/packages')" }

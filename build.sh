@@ -13,6 +13,16 @@
 #   ./build.sh --skip-tests             publish without running the tests first
 #   ./build.sh --package                also build the downloads into artifacts/packages/
 #                                       (zip, tar.gz; .app and .dmg on a Mac - packaging/)
+#   ./build.sh --sign                   sign the release (release builds only): the Windows
+#                                       exe with Authenticode before packaging
+#                                       (packaging/sign-windows.sh), and with --package,
+#                                       SHA256SUMS + SHA256SUMS.asc over the downloads, GPG
+#                                       (packaging/checksums.sh)
+#   ./build.sh --no-checksums           with --sign, skip SHA256SUMS (CI build jobs: the
+#                                       release job sums every platform's files at once)
+#
+# --package starts artifacts/packages/ empty, so one run makes one complete set: name
+# every runtime the release needs in the same run.
 
 set -euo pipefail
 
@@ -30,6 +40,8 @@ requested=()
 all=false
 skip_tests=false
 package=false
+sign=false
+checksums=true
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -40,7 +52,9 @@ while [[ $# -gt 0 ]]; do
         --configuration|-c) configuration="${2:-}"; shift 2 ;;
         --skip-tests)       skip_tests=true; shift ;;
         --package)          package=true; shift ;;
-        -h|--help)          sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --sign)             sign=true; shift ;;
+        --no-checksums)     checksums=false; shift ;;
+        -h|--help)          sed -n '3,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *)                  die "unknown argument: $1" ;;
     esac
 done
@@ -74,6 +88,11 @@ else
     echo "No runtime given, using this machine's: ${runtimes[0]}"
 fi
 
+# Only release builds are signed, never development builds.
+if [[ "$sign" == true && "$configuration" != Release ]]; then
+    die "--sign is for release builds only; drop --configuration $configuration"
+fi
+
 echo "Building $configuration"
 dotnet build "$solution" -c "$configuration" --nologo
 
@@ -84,11 +103,13 @@ if [[ "$skip_tests" != true ]]; then
         echo "Running tests"
         # No --nologo here: dotnet test forwards unknown options to the test app, and
         # Microsoft.Testing.Platform rejects it and runs zero tests.
-        dotnet test "$solution" -c "$configuration" --no-build
+        dotnet test --solution "$solution" -c "$configuration" --no-build
     else
         echo "No test projects under tests/ - nothing to run."
     fi
 fi
+
+if [[ "$package" == true ]]; then rm -rf "$root/artifacts/packages"; fi
 
 for rid in "${runtimes[@]}"; do
     out="$publish_root/$rid"
@@ -102,6 +123,11 @@ for rid in "${runtimes[@]}"; do
         -o "$out" \
         --nologo
 
+    # Sign before packaging, so the exe inside the zip is the signed one.
+    if [[ "$sign" == true && "$rid" == win-* ]]; then
+        "$root/packaging/sign-windows.sh" "$out"
+    fi
+
     if [[ "$package" == true ]]; then
         if [[ "$rid" == osx-* && "$(uname -s)" == Darwin ]]; then
             "$root/packaging/pack-macapp.sh" "$out"
@@ -109,6 +135,16 @@ for rid in "${runtimes[@]}"; do
         "$root/packaging/package-platform.sh" "$rid" "$out"
     fi
 done
+
+# Last, so the sums cover every download this run made, signed exes included.
+if [[ "$sign" == true && "$checksums" == true ]]; then
+    if [[ "$package" == true ]]; then
+        echo "Writing and signing SHA256SUMS"
+        "$root/packaging/checksums.sh" "$root/artifacts/packages"
+    else
+        echo "No SHA256SUMS: it covers the downloads, so it needs --package."
+    fi
+fi
 
 echo
 echo "Done. Output:"

@@ -4,6 +4,16 @@ All notable changes to Converge are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-28
+
+The same program as 0.5.0, signed.
+
+### Added
+- **Signed releases** - the Windows exe is signed with the EvilGeniusLabs.ca code-signing certificate (Authenticode), and every release has `SHA256SUMS` and `SHA256SUMS.asc`, signed with the EvilGeniusLabs.ca GPG release key. How to check a download is in the readme, under "Verify your download".
+
+### Fixed
+- **Packages built from a folder that had been run** no longer pick up a `converge.db` left there. Release builds start clean, so 0.5.0's downloads were not affected.
+
 ## [0.5.0] - 2026-12-18
 
 The first public release, a preview. Builds for Windows (x64), Linux (x64 and arm64) and macOS (Apple silicon and Intel), each self-contained: no .NET install needed.

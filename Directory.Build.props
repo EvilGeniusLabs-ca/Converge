@@ -63,7 +63,7 @@
     <Copyright>Copyright (c) 2025 Richard Barnes</Copyright>
     <!-- Raised by hand: the third number goes up for every copy that leaves the
          build machine - an install, a test build (Decisions.md: Version numbers). -->
-    <Version>0.5.0</Version>
+    <Version>0.5.1</Version>
   </PropertyGroup>
 
 </Project>

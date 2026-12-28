@@ -9,8 +9,16 @@
 # so both build jobs first check that the tag matches it: v0.5.0 needs 0.5.0, and
 # a test tag like v0.1.8-test.1 needs 0.1.8.
 #
-# docs:manual builds the user manual PDF. release:github (press play) publishes a
-# GitHub release; see the notes on that job.
+# docs:manual builds the user manual PDF. sign:checksums writes SHA256SUMS over
+# every release file and signs it with the EvilGeniusLabs.ca GPG key.
+# release:github (press play) publishes a GitHub release; see the notes on that job.
+#
+# Signing (Richard, 2026-12-28; ~/.claude/refs/release-signing.md): the Windows exe
+# is Authenticode-signed in build:linux (Certum through jsign), every download is
+# covered by the GPG-signed SHA256SUMS. The secrets are masked, protected variables
+# here, so only protected v* tags get them, and GitHub never holds a key:
+#   CERTUM_EMAIL, CERTUM_SEED        packaging/sign-windows.sh
+#   GPG_SIGNING_KEY, GPG_PASSPHRASE  packaging/checksums.sh
 #
 # IronRDP comes from the eg-projects/ironrdp package registry on this GitLab
 # (nuget.config). The jobs read it with the CI job token, so no token is stored
@@ -25,6 +33,7 @@ workflow:
 
 stages:
   - build
+  - sign
   - release
 
 # The tag, less its leading v and any -suffix, must equal <Version>, or the
@@ -51,6 +60,13 @@ stages:
     --password "${CI_JOB_TOKEN}"
     --store-password-in-clear-text
 
+# jsign, pinned by version and checksum, for sign-windows.sh (JSIGN_JAR).
+.jsign: &jsign
+  - |
+    curl -fsSL -o /tmp/jsign.jar https://github.com/ebourg/jsign/releases/download/7.7/jsign-7.7.jar
+    echo "61045bff112a523422fc0a8aa90b45c3606666608ad07b180809adc25dea4db1  /tmp/jsign.jar" | sha256sum -c -
+    export JSIGN_JAR=/tmp/jsign.jar
+
 # Windows and Linux, cross-built on the Linux runner: dotnet publish targets a
 # runtime, so one Linux machine builds all three. Runs the tests first.
 build:linux:
@@ -65,11 +81,15 @@ build:linux:
     - *version-check
     # The SDK image has tar and gzip but not zip; SkiaSharp (clipboard image
     # tests) needs fontconfig
-    - apt-get update && apt-get install -y --no-install-recommends zip libfontconfig1
+    # Java and jsign sign the Windows exe; openssl lets sign-windows.sh check the signer.
+    - apt-get update && apt-get install -y --no-install-recommends zip libfontconfig1 default-jre-headless openssl
     - *ironrdp-source
+    - *jsign
   script:
     - chmod +x build.sh packaging/*.sh
-    - ./build.sh --package --runtime win-x64 --runtime linux-x64 --runtime linux-arm64
+    # --sign: Authenticode on the Windows exe. --no-checksums: sign:checksums sums
+    # every platform's files at once.
+    - ./build.sh --package --sign --no-checksums --runtime win-x64 --runtime linux-x64 --runtime linux-arm64
     # The IronRDP package the build used, attached to the GitHub release: the
     # public copy restores it from a local folder (packaging/github/nuget.config)
     - |
@@ -131,6 +151,36 @@ docs:manual:
       - Documentation/Manual/pdf/Converge-User-Manual.pdf
     expire_in: 90 days
 
+# SHA256SUMS over every release file, signed with the EvilGeniusLabs.ca GPG key
+# (packaging/checksums.sh). Runs by itself after the builds, so a test tag proves the
+# signing without publishing anything; release:github attaches what it made.
+sign:checksums:
+  stage: sign
+  image: alpine:latest
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  needs:
+    - job: build:linux
+      artifacts: true
+    - job: build:macos
+      artifacts: true
+    - job: docs:manual
+      artifacts: true
+  before_script:
+    - apk add --no-cache bash gnupg coreutils
+  script:
+    - mkdir -p release
+    - cp artifacts/packages/* Documentation/Manual/pdf/*.pdf release/
+    - bash packaging/checksums.sh release
+    # The public key rides along, for gpg --import; it is not in SHA256SUMS
+    - cp packaging/evilgeniuslabs-release.asc release/
+    - cat release/SHA256SUMS
+  artifacts:
+    name: "converge-$CI_COMMIT_TAG-release"
+    paths:
+      - release/
+    expire_in: 90 days
+
 # Publish a GitHub release. MANUAL: every tag builds, and pressing play here is
 # the release gate. Test tags have no notes file, so this job refuses them.
 #
@@ -161,11 +211,7 @@ release:github:
     - if: '$CI_COMMIT_TAG'
       when: manual
   needs:
-    - job: build:linux
-      artifacts: true
-    - job: build:macos
-      artifacts: true
-    - job: docs:manual
+    - job: sign:checksums
       artifacts: true
   variables:
     GH_REPO: "EvilGeniusLabs-ca/Converge"
@@ -200,9 +246,14 @@ release:github:
       grep -q '[^[:space:]]' /tmp/body.md || { echo "ERROR: $NOTES has no body after the frontmatter. Nothing pushed."; exit 1; }
       PREFLAG=""
       [ "$PRERELEASE" = "true" ] && PREFLAG="--prerelease"
-      ASSETS=$(find artifacts/packages -type f \( -name '*.zip' -o -name '*.tar.gz' -o -name '*.dmg' -o -name '*.nupkg' \) 2>/dev/null; ls Documentation/Manual/pdf/*.pdf 2>/dev/null || true)
+      ASSETS=$(find release -type f | sort)
       COUNT=$(echo "$ASSETS" | grep -c . || true)
-      [ "$COUNT" -eq 7 ] || { echo "ERROR: expected 7 assets (5 packages, the IronRDP package and the manual), found $COUNT:"; echo "$ASSETS"; echo "Nothing pushed."; exit 1; }
+      [ "$COUNT" -eq 10 ] || { echo "ERROR: expected 10 assets (5 packages, the IronRDP package, the manual, SHA256SUMS, SHA256SUMS.asc and the public key), found $COUNT:"; echo "$ASSETS"; echo "Nothing pushed."; exit 1; }
+      # SHA256SUMS must list every other asset, or a download would go unchecked
+      for a in $ASSETS; do
+        n=$(basename "$a"); case "$n" in SHA256SUMS|SHA256SUMS.asc|evilgeniuslabs-release.asc) continue ;; esac
+        grep -q "  $n\$" release/SHA256SUMS || { echo "ERROR: $n is not in SHA256SUMS. Nothing pushed."; exit 1; }
+      done
 
       # The snapshot tree: the tagged commit's files less PRIVATE_PATHS
       export GIT_INDEX_FILE=/tmp/snapshot-index
@@ -210,6 +261,15 @@ release:github:
       for p in $PRIVATE_PATHS; do git rm -r -q --cached --ignore-unmatch "$p"; done
       # The public nuget.config reads IronRDP from a local folder, not the private registry
       git update-index --cacheinfo "100644,$(git hash-object -w packaging/github/nuget.config),nuget.config"
+      # Build badges for the readme (shields.io endpoint files, .github/badges/). GitHub
+      # cannot see this private pipeline, so this job writes what it knows: it only runs
+      # when every build and the signing passed, so each badge says passing, for this
+      # release. They change only when a release is published.
+      for b in "ci:CI" "windows:Windows" "linux:Linux" "macos:macOS"; do
+        id="${b%%:*}"; label="${b#*:}"
+        printf '{"schemaVersion":1,"label":"%s","message":"passing","color":"brightgreen","cacheSeconds":3600}\n' "$label" > "/tmp/badge-$id.json"
+        git update-index --add --cacheinfo "100644,$(git hash-object -w "/tmp/badge-$id.json"),.github/badges/$id.json"
+      done
       TREE=$(git write-tree)
       unset GIT_INDEX_FILE
       if git show "$TREE:nuget.config" | grep -qi gitlab; then echo "ERROR: the snapshot's nuget.config still names GitLab. Nothing pushed."; exit 1; fi
